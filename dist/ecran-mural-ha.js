@@ -541,8 +541,8 @@ class EcranMuralCard extends HTMLElement {
       const meta = { elec: ['bolt', '#F2B544', 'rgba(242,181,68,0.14)'], gas: ['flame', '#FF8A6E', 'rgba(255,138,110,0.14)'], water: ['drop', '#7FB0FF', 'rgba(127,176,255,0.14)'] }[kind] || ['bolt', '#F2B544', 'rgba(242,181,68,0.14)'];
       return `<div class="en-row">
         <span class="en-ico" style="background:${meta[2]};box-shadow:0 0 22px -8px ${meta[1]}">${emIcon(meta[0], 18, meta[1], 1.8)}</span>
-        <span class="en-txt"><span class="en-name">${emEsc(e.name)}</span><span class="en-cost" data-ref="encost${i}">–</span><span class="en-vol" data-ref="envol${i}">non connecté</span></span>
-        <span class="en-side"><span class="en-bars" data-ref="enbars${i}" data-color="${meta[1]}" aria-hidden="true"></span><span class="en-delta" data-ref="endelta${i}"></span></span>
+        <span class="en-txt"><span class="en-name">${emEsc(e.name)}</span><span class="en-cost" data-ref="encost${i}">–</span><span class="en-delta" data-ref="endelta${i}"></span></span>
+        <span class="en-side"><span class="en-bars" data-ref="enbars${i}" data-color="${meta[1]}" aria-hidden="true"></span><span class="en-vol" data-ref="envol${i}">non connecté</span></span>
       </div>`;
     }).join('') || '<p class="muted small">Ajoutez vos compteurs (électricité, gaz, eau) dans la configuration.</p>';
 
@@ -2789,11 +2789,16 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .en-total{white-space:nowrap;font-size:20px;font-weight:300;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
 .en-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .en-list > p{grid-column:1/-1}
-.en-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:16px;background:rgba(255,255,255,0.035);min-width:0}
+.en-row{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,0.035);min-width:0}
 .en-ico{flex:none;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center}
 .en-txt{flex:1;min-width:0;display:flex;flex-direction:column}
-.en-name{font-size:12px;color:#A3A6AD}.en-cost{white-space:nowrap;font-size:19px;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}.en-vol{font-size:12px;color:#8A8E97;font-variant-numeric:tabular-nums}
-.en-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.en-name{font-size:12px;color:#A3A6AD}.en-cost{white-space:nowrap;font-size:17px;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}.en-vol{font-size:12px;color:#8A8E97;font-variant-numeric:tabular-nums}
+.en-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.en-row .en-ico{width:26px;height:26px;border-radius:9px}.en-row .en-ico svg{width:15px;height:15px}
+.en-txt{overflow:hidden}
+.en-txt .en-delta{align-self:flex-start;margin-top:2px;white-space:nowrap}
+.en-side .en-vol{white-space:nowrap;font-size:10.5px}
+.en-txt{flex:none}
 .en-bars{display:flex;align-items:flex-end;gap:2px;height:26px}
 .en-bars span{width:4px;border-radius:2px;transition:height .6s cubic-bezier(.34,1.4,.64,1)}
 .en-delta{padding:2px 7px;border-radius:999px;font-size:11px;font-weight:500}
