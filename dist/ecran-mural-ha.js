@@ -516,7 +516,7 @@ class EcranMuralCard extends HTMLElement {
         <span class="cam-empty" data-ref="camempty${i}">${emIcon('video', 34, 'rgba(255,255,255,0.22)', 1.5)}<span>${emEsc(cam.empty || 'Caméra non connectée')}</span></span>
         <span class="cam-tag">${cam.live === false ? 'Dernière image' : '<span class="live"></span>Direct'}</span>
         <span class="cam-time" data-ref="camtime${i}"></span>
-        <span class="cam-priv" data-ref="campriv${i}" hidden><span class="cam-priv-bg" data-ref="camprivbg${i}"></span><span class="cam-priv-in">${emIcon('lock', 22, 'currentColor', 1.8)}<b>Caméra éteinte</b></span></span>
+        <span class="cam-priv" data-ref="campriv${i}" hidden><span class="cam-priv-bg" data-ref="camprivbg${i}"></span><span class="cam-priv-in">${emIcon('lock', 30, 'currentColor', 1.7)}</span><span class="cam-tag cam-priv-tag">Caméra éteinte</span></span>
         <span class="cam-label"><b>${emEsc(cam.name)}</b><span>${emEsc(cam.sub || '')}</span></span>
       </button>`;
     }).join('');
@@ -2720,10 +2720,10 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .cam-label{position:absolute;left:14px;bottom:12px;display:flex;flex-direction:column;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .cam-priv{position:absolute;inset:0;overflow:hidden;background:#0B0D12}
 .cam-priv-bg{position:absolute;inset:-24px;background:linear-gradient(135deg,#2A2F3A,#12151C) center/cover;filter:blur(16px) saturate(.6) brightness(.55);transform:scale(1.05)}
-.cam-priv-in{position:absolute;inset:0 0 34px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#E6E7EA;text-shadow:0 1px 6px rgba(0,0,0,.7)}
-.cam-priv-in svg{padding:9px;box-sizing:content-box;border-radius:50%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18)}
-.cam-priv-in b{font-size:13px;font-weight:600;letter-spacing:.02em}
-.cam-off .cam-tag,.cam-off .cam-time{display:none}
+.cam-priv-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#E6E7EA;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.cam-priv-in svg{padding:13px;box-sizing:content-box;border-radius:50%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18)}
+.cam-off > .cam-tag,.cam-off .cam-time{display:none}
+.cam-priv-tag{color:#E6E7EA}
 .cam-label b{font-size:15px;font-weight:500}.cam-label span{font-size:12px;color:#C9CBD0}
 
 .scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
