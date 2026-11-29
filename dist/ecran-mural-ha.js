@@ -662,10 +662,8 @@ class EcranMuralCard extends HTMLElement {
             <span class="small muted" data-ref="curT">–</span>
           </div>
         </div>
-        <div class="thermo-btns">
-          <button class="tbtn tbtn-cool press" data-act="temp" data-d="-0.5" aria-label="Baisser la consigne">${emIcon('minus', 24, 'currentColor', 2.4)}</button>
-          <button class="tbtn tbtn-hot press" data-act="temp" data-d="0.5" data-ref="tUp" aria-label="Augmenter la consigne">${emIcon('plus', 24, 'currentColor', 2.4)}</button>
-        </div>
+        <button class="th-half th-up" data-act="temp" data-d="0.5" data-ref="tUp" aria-label="Augmenter la consigne"><svg class="th-tri" width="16" height="9" viewBox="0 0 16 9" aria-hidden="true"><path d="M1.5 8 8 1.5 14.5 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="th-half th-down" data-act="temp" data-d="-0.5" aria-label="Baisser la consigne"><svg class="th-tri" width="16" height="9" viewBox="0 0 16 9" aria-hidden="true"><path d="M1.5 1 8 7.5 14.5 1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </section>
 
       <div class="cams">${camsHTML || '<p class="muted small">Ajoutez vos caméras dans la configuration.</p>'}</div>
@@ -2756,17 +2754,24 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .gar-pill[data-state="moving"][data-door="open"] .gar-dot{background:#FF6B4A}
 .gar-pill:disabled{opacity:.45}
 
-.thermo{position:relative;overflow:hidden;padding:16px 18px 16px}
-.thermo-glow{position:absolute;left:50%;top:150px;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(circle,rgba(242,181,68,0.38) 0%,transparent 60%);opacity:0;transition:opacity 1.4s ease;animation:breathe 4s ease-in-out infinite;pointer-events:none}
+.thermo{position:relative;overflow:hidden;padding:22px 18px;flex:none}
+.th-half{position:absolute;left:0;right:0;height:50%;z-index:0;border:0;margin:0;padding:0;background:transparent;color:rgba(255,255,255,0.38);display:flex;justify-content:center;transition:background .35s ease,color .3s ease;-webkit-tap-highlight-color:transparent}
+.th-up{top:0;align-items:flex-start;padding-top:8px}
+.th-down{bottom:0;align-items:flex-end;padding-bottom:8px}
+.th-up:active{background:linear-gradient(180deg,rgba(242,181,68,0.16),transparent 75%);color:#FFD27A;transition-duration:.05s}
+.th-down:active{background:linear-gradient(0deg,rgba(127,176,255,0.16),transparent 75%);color:#9CC2FF;transition-duration:.05s}
+.thermo .dial,.thermo-flame{position:relative;z-index:1}
+.thermo-flame{pointer-events:none}
+.thermo-glow{position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(circle,rgba(242,181,68,0.38) 0%,transparent 60%);opacity:0;transition:opacity 1.4s ease;animation:breathe 4s ease-in-out infinite;pointer-events:none}
 .chip-s{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;background:rgba(255,255,255,0.06);color:#A3A6AD;transition:all .6s ease}
 .chip-warm{background:rgba(242,181,68,0.16);color:var(--accent)}
-.thermo-flame{position:absolute;top:14px;right:14px;z-index:1;width:34px;height:34px;padding:0;justify-content:center}
+.thermo-flame{position:absolute!important;top:14px;right:14px;z-index:1;width:34px;height:34px;padding:0;justify-content:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.dial{position:relative;width:186px;height:186px;align-self:center}
+.dial{position:relative;width:224px;height:224px;align-self:center;pointer-events:none}
 .dial svg{width:100%;height:100%}
 .arc{transition:stroke-dasharray .8s cubic-bezier(.34,1.3,.64,1);filter:drop-shadow(0 0 8px rgba(242,181,68,0.55))}
 .dial-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none}
-.setp{font-size:48px;font-weight:200;letter-spacing:-0.05em;line-height:1;display:flex;font-variant-numeric:tabular-nums}
+.setp{font-size:56px;font-weight:200;letter-spacing:-0.05em;line-height:1;display:flex;font-variant-numeric:tabular-nums}
 .setp .odo-s{transition:transform .7s cubic-bezier(.34,1.4,.64,1)}
 .thermo-btns{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:2px}
 .thermo-btns .tbtn{height:40px;border-radius:15px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),inset 0 -8px 16px rgba(0,0,0,0.18),0 14px 26px -14px rgba(0,0,0,0.9)}
