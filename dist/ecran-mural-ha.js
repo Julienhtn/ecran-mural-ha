@@ -2691,6 +2691,8 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 
 .cams{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:16px}
 .cams .cam{height:auto;min-height:0}
+.grid .cams .cam-empty > span{display:none}
+.mobile .cams .cam-empty > span{display:inline}
 .cam{position:relative;height:166px;border-radius:24px;overflow:hidden;padding:0;text-align:left;background:rgba(8,10,14,0.55);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
 .cam img{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .visitor{display:inline-block;margin-top:6px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#F2F1EE;font-weight:600;font-size:18px}.visitor.known{background:rgba(91,201,138,.22);color:#BFF0D2}
