@@ -2746,7 +2746,7 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .setp{font-size:48px;font-weight:200;letter-spacing:-0.05em;line-height:1;display:flex;font-variant-numeric:tabular-nums}
 .setp .odo-s{transition:transform .7s cubic-bezier(.34,1.4,.64,1)}
 .thermo-btns{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:2px}
-.tbtn{height:32px;border-radius:14px;border-radius:18px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),inset 0 -8px 16px rgba(0,0,0,0.18),0 14px 26px -14px rgba(0,0,0,0.9)}
+.thermo-btns .tbtn{height:32px;border-radius:14px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),inset 0 -8px 16px rgba(0,0,0,0.18),0 14px 26px -14px rgba(0,0,0,0.9)}
 .tbtn-cool{color:#9CC2FF;background:linear-gradient(180deg,rgba(127,176,255,0.20),rgba(127,176,255,0.06))}
 .tbtn-hot{color:#FFD27A;background:linear-gradient(180deg,rgba(242,181,68,0.22),rgba(242,181,68,0.06))}
 .tbtn-cool:active{box-shadow:0 0 28px -4px rgba(127,176,255,0.7),inset 0 1px 0 rgba(255,255,255,0.18)}
