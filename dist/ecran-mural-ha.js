@@ -516,6 +516,7 @@ class EcranMuralCard extends HTMLElement {
         <span class="cam-empty" data-ref="camempty${i}">${emIcon('video', 34, 'rgba(255,255,255,0.22)', 1.5)}<span>${emEsc(cam.empty || 'Caméra non connectée')}</span></span>
         <span class="cam-tag">${cam.live === false ? 'Dernière image' : '<span class="live"></span>Direct'}</span>
         <span class="cam-time" data-ref="camtime${i}"></span>
+        <span class="cam-priv" data-ref="campriv${i}" hidden><span class="cam-priv-bg" data-ref="camprivbg${i}"></span><span class="cam-priv-in">${emIcon('lock', 22, 'currentColor', 1.8)}<b>Caméra éteinte</b></span></span>
         <span class="cam-label"><b>${emEsc(cam.name)}</b><span>${emEsc(cam.sub || '')}</span></span>
       </button>`;
     }).join('');
@@ -1203,12 +1204,27 @@ class EcranMuralCard extends HTMLElement {
 
   _camIndex(entity) { return Math.max(0, (this._config.cameras || []).findIndex((c) => c.entity === entity)); }
 
+  /* Mode confidentialité (ex. Reolink) : `privacy: switch.xxx`, image floutée facultative `privacy_image: /local/...` */
+  _camPrivate(cam) { const p = cam && cam.privacy && this._st(cam.privacy); return !!(p && p.state === 'on'); }
+
   _updateCams() {
     (this._config.cameras || []).slice(0, 3).forEach((cam, i) => {
       const s = this._st(cam.entity);
       const img = this.$['camimg' + i];
       const empty = this.$['camempty' + i];
       if (!img) return;
+      const priv = this._camPrivate(cam), ov = this.$['campriv' + i];
+      if (ov) {
+        if (priv && ov.hidden) {
+          const bg = this.$['camprivbg' + i];
+          const src = cam.privacy_image ? `${cam.privacy_image}${cam.privacy_image.includes('?') ? '&' : '?'}_=${Math.floor(Date.now() / 60000)}` : img.src;
+          bg.style.backgroundImage = src ? `url("${src}")` : '';
+          if (this._liveThumb && this._liveThumb[i]) { const l = this.$['camlive' + i]; if (l) l.innerHTML = ''; }
+        }
+        ov.hidden = !priv;
+        ov.parentElement.classList.toggle('cam-off', priv);
+        if (priv) return;
+      }
       const ok = s && s.state !== 'unavailable' && s.attributes.entity_picture;
       if (!ok) { img.style.display = 'none'; empty.style.display = ''; }
       else if (!img.src) this._refreshCam(i);
@@ -1250,6 +1266,7 @@ class EcranMuralCard extends HTMLElement {
     const cam = (this._config.cameras || [])[i];
     const s = cam && this._st(cam.entity);
     const img = this.$ && this.$['camimg' + i];
+    if (this._camPrivate(cam)) return;
     if (this._liveThumb && this._liveThumb[i]) { this._startLiveThumb(i); return; }
     if (!img || !s || !s.attributes.entity_picture || this._state.idle) return;
     // Sonnette sur transformateur : on la sollicite moins (1 image/min par défaut) pour ne pas la surcharger.
@@ -1592,7 +1609,7 @@ class EcranMuralCard extends HTMLElement {
       case 'cover': this._cover(Number(i), el.dataset.dir); break;
       case 'temp': this._temp(Number(el.dataset.d)); break;
       case 'period': this._state.period = el.dataset.p; this._renderEnergy(); break;
-      case 'cam': this._openCam(Number(i), false); break;
+      case 'cam': if (this._camPrivate((this._config.cameras || [])[Number(i)])) { this._toast && this._toast('Caméra éteinte : elle se rallume quand l\u2019alarme est armée'); break; } this._openCam(Number(i), false); break;
       case 'closecam': this._closeCam(); break;
       case 'camlive': this._openCam(Number(i), this.$.camRing && !this.$.camRing.hidden); break;
       case 'sleep': this._sleep(); break;
@@ -2701,6 +2718,12 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .live{width:6px;height:6px;border-radius:50%;background:#FF6B4A;animation:blink 1.6s ease-in-out infinite}
 .cam-time{position:absolute;top:12px;right:14px;font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;color:#C9CBD0;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 .cam-label{position:absolute;left:14px;bottom:12px;display:flex;flex-direction:column;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.cam-priv{position:absolute;inset:0;overflow:hidden;background:#0B0D12}
+.cam-priv-bg{position:absolute;inset:-24px;background:linear-gradient(135deg,#2A2F3A,#12151C) center/cover;filter:blur(16px) saturate(.6) brightness(.55);transform:scale(1.05)}
+.cam-priv-in{position:absolute;inset:0 0 34px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#E6E7EA;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.cam-priv-in svg{padding:9px;box-sizing:content-box;border-radius:50%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18)}
+.cam-priv-in b{font-size:13px;font-weight:600;letter-spacing:.02em}
+.cam-off .cam-tag,.cam-off .cam-time{display:none}
 .cam-label b{font-size:15px;font-weight:500}.cam-label span{font-size:12px;color:#C9CBD0}
 
 .scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
