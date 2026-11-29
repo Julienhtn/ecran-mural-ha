@@ -1546,7 +1546,7 @@ class EcranMuralCard extends HTMLElement {
       const varCost = r && (per === 'month' ? r.costMonth : r.costYear) != null ? (per === 'month' ? r.costMonth : r.costYear) : (e.price != null ? v * Number(e.price) : null);
       const cost = varCost != null ? varCost + this._fixedShare(e, per) : null;
       if (cost != null) { total += cost; hasCost = true; }
-      costEl.textContent = cost != null ? `${emFr(cost, cost < 100 ? 2 : 0)} €` : `${emFr(v, v < 100 ? 1 : 0)} ${unit}`;
+      costEl.textContent = cost != null ? `${emFr(cost, 0)} €` : `${emFr(v, v < 100 ? 1 : 0)} ${unit}`;
       volEl.textContent = cost != null ? `${emFr(v, v < 100 ? 1 : 0)} ${unit}` : '';
       if (ly && ly > 0) {
         const pct = Math.round((v - ly) / ly * 100);
@@ -1561,7 +1561,7 @@ class EcranMuralCard extends HTMLElement {
       const col = barsEl.dataset.color;
       barsEl.innerHTML = days.map((x, j) => `<span style="height:${Math.max(3, Math.round(x / mx * 26))}px;background:${j === days.length - 1 ? col : 'rgba(255,255,255,0.16)'}"></span>`).join('');
     });
-    this.$.enTotal.textContent = hasCost ? `${emFr(total, total < 100 ? 2 : 0)} €` : '';
+    this.$.enTotal.textContent = hasCost ? `${emFr(total, 0)} €` : '';
   }
 
   /* ------------------------------------------------------------------ */
