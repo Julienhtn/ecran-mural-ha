@@ -1,6 +1,6 @@
 /*
  * Écran mural — carte Home Assistant plein écran (design « haut de gamme »)
- * Une seule carte : alarme (Alarmo), caméras, scènes, volets, thermostat,
+ * Une seule carte : alarme (Alarmo), caméras (3), scènes, volets, thermostat,
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
