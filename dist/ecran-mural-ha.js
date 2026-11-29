@@ -2739,14 +2739,14 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .chip-warm{background:rgba(242,181,68,0.16);color:var(--accent)}
 .thermo-flame{position:absolute;top:14px;right:14px;z-index:1;width:34px;height:34px;padding:0;justify-content:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.dial{position:relative;width:170px;height:170px;align-self:center}
+.dial{position:relative;width:186px;height:186px;align-self:center}
 .dial svg{width:100%;height:100%}
 .arc{transition:stroke-dasharray .8s cubic-bezier(.34,1.3,.64,1);filter:drop-shadow(0 0 8px rgba(242,181,68,0.55))}
 .dial-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none}
-.setp{font-size:44px;font-weight:200;letter-spacing:-0.05em;line-height:1;display:flex;font-variant-numeric:tabular-nums}
+.setp{font-size:48px;font-weight:200;letter-spacing:-0.05em;line-height:1;display:flex;font-variant-numeric:tabular-nums}
 .setp .odo-s{transition:transform .7s cubic-bezier(.34,1.4,.64,1)}
 .thermo-btns{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:2px}
-.tbtn{height:40px;border-radius:18px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),inset 0 -8px 16px rgba(0,0,0,0.18),0 14px 26px -14px rgba(0,0,0,0.9)}
+.tbtn{height:32px;border-radius:14px;border-radius:18px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),inset 0 -8px 16px rgba(0,0,0,0.18),0 14px 26px -14px rgba(0,0,0,0.9)}
 .tbtn-cool{color:#9CC2FF;background:linear-gradient(180deg,rgba(127,176,255,0.20),rgba(127,176,255,0.06))}
 .tbtn-hot{color:#FFD27A;background:linear-gradient(180deg,rgba(242,181,68,0.22),rgba(242,181,68,0.06))}
 .tbtn-cool:active{box-shadow:0 0 28px -4px rgba(127,176,255,0.7),inset 0 1px 0 rgba(255,255,255,0.18)}
