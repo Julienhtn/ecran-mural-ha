@@ -633,12 +633,12 @@ class EcranMuralCard extends HTMLElement {
       </section>
 
       <section class="card energy">
-        <div class="row-between"><h2>Consommations</h2>
+        <div class="row-between en-head"><h2>Consommations</h2><p class="en-total" data-ref="enTotal">–</p>
           <div class="seg" role="group" aria-label="Période">
             <button data-act="period" data-p="month" data-ref="perMonth">Mois</button>
             <button data-act="period" data-p="year" data-ref="perYear">Année</button>
           </div></div>
-        <div class="row-between"><p class="small faint" data-ref="enCaption">Depuis le 1er du mois</p><p class="en-total" data-ref="enTotal">–</p></div>
+        <p class="sr" data-ref="enCaption">Depuis le 1er du mois</p>
         <div class="en-list">${energyHTML}</div>
       </section>
     </div>
@@ -2757,13 +2757,14 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .seg{display:flex;padding:3px;border-radius:999px;background:rgba(255,255,255,0.06)}
 .seg button{border:0;padding:5px 11px;border-radius:999px;font-size:12px;background:transparent;color:#C9CBD0;transition:background .3s ease}
 .seg button.on{background:#F2F1EE;color:#0B0C0E}
-.en-total{font-size:20px;font-weight:300;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
+.en-head{align-items:center}.en-head h2{flex:1}
+.en-total{white-space:nowrap;font-size:20px;font-weight:300;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
 .en-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .en-list > p{grid-column:1/-1}
 .en-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:16px;background:rgba(255,255,255,0.035);min-width:0}
 .en-ico{flex:none;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center}
 .en-txt{flex:1;min-width:0;display:flex;flex-direction:column}
-.en-name{font-size:12px;color:#A3A6AD}.en-cost{font-size:20px;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}.en-vol{font-size:12px;color:#8A8E97;font-variant-numeric:tabular-nums}
+.en-name{font-size:12px;color:#A3A6AD}.en-cost{white-space:nowrap;font-size:19px;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}.en-vol{font-size:12px;color:#8A8E97;font-variant-numeric:tabular-nums}
 .en-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 .en-bars{display:flex;align-items:flex-end;gap:2px;height:26px}
 .en-bars span{width:4px;border-radius:2px;transition:height .6s cubic-bezier(.34,1.4,.64,1)}
