@@ -646,8 +646,7 @@ class EcranMuralCard extends HTMLElement {
     <div class="col">
       <section class="card thermo">
         <div class="thermo-glow" data-ref="thermoGlow" aria-hidden="true"></div>
-        <div class="row-between rel"><h2>${emEsc((c.thermostat && c.thermostat.name) || 'Thermostat')}</h2>
-          <span class="chip-s" data-ref="thermoChip">${emIcon('flame', 13, 'currentColor', 2)}<span data-ref="thermoStatus">–</span></span></div>
+        <span class="chip-s thermo-flame" data-ref="thermoChip" role="img" aria-label="${emEsc((c.thermostat && c.thermostat.name) || 'Thermostat')}">${emIcon('flame', 16, 'currentColor', 2)}<span class="sr" data-ref="thermoStatus">–</span></span>
         <div class="dial">
           <svg width="200" height="200" viewBox="0 0 200 200" aria-hidden="true">
             <path data-ref="ticks" stroke="rgba(255,255,255,0.14)" stroke-width="2" stroke-linecap="round"></path>
@@ -2738,6 +2737,8 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .thermo-glow{position:absolute;left:50%;top:150px;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(circle,rgba(242,181,68,0.38) 0%,transparent 60%);opacity:0;transition:opacity 1.4s ease;animation:breathe 4s ease-in-out infinite;pointer-events:none}
 .chip-s{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;background:rgba(255,255,255,0.06);color:#A3A6AD;transition:all .6s ease}
 .chip-warm{background:rgba(242,181,68,0.16);color:var(--accent)}
+.thermo-flame{position:absolute;top:14px;right:14px;z-index:1;width:34px;height:34px;padding:0;justify-content:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .dial{position:relative;width:170px;height:170px;align-self:center}
 .dial svg{width:100%;height:100%}
 .arc{transition:stroke-dasharray .8s cubic-bezier(.34,1.3,.64,1);filter:drop-shadow(0 0 8px rgba(242,181,68,0.55))}
