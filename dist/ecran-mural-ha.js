@@ -507,7 +507,7 @@ class EcranMuralCard extends HTMLElement {
 
     const doorsHTML = (c.doors || []).map((d, i) => `<span class="chip" data-ref="door${i}"><span class="dot"></span>${emEsc(d.name || d.entity)}</span>`).join('');
 
-    const camsHTML = [0, 1].map((i) => {
+    const camsHTML = [0, 1, 2].map((i) => {
       const cam = (c.cameras || [])[i];
       if (!cam) return '';
       return `<button class="cam press" data-act="cam" data-i="${i}" aria-label="Agrandir ${emEsc(cam.name)}">
@@ -617,8 +617,6 @@ class EcranMuralCard extends HTMLElement {
         </div>
       </section>
 
-      <div class="cams">${camsHTML || '<p class="muted small">Ajoutez vos caméras dans la configuration.</p>'}</div>
-
       <div class="scenes">${scenesHTML}</div>
 
       <section class="card covers">
@@ -632,6 +630,16 @@ class EcranMuralCard extends HTMLElement {
           </button>
           <span class="cv-label">${emEsc(c.garage.name || 'Garage')}</span>
         </div>` : ''}</div>
+      </section>
+
+      <section class="card energy">
+        <div class="row-between"><h2>Consommations</h2>
+          <div class="seg" role="group" aria-label="Période">
+            <button data-act="period" data-p="month" data-ref="perMonth">Mois</button>
+            <button data-act="period" data-p="year" data-ref="perYear">Année</button>
+          </div></div>
+        <div class="row-between"><p class="small faint" data-ref="enCaption">Depuis le 1er du mois</p><p class="en-total" data-ref="enTotal">–</p></div>
+        <div class="en-list">${energyHTML}</div>
       </section>
     </div>
 
@@ -660,15 +668,7 @@ class EcranMuralCard extends HTMLElement {
         </div>
       </section>
 
-      <section class="card energy">
-        <div class="row-between"><h2>Consommations</h2>
-          <div class="seg" role="group" aria-label="Période">
-            <button data-act="period" data-p="month" data-ref="perMonth">Mois</button>
-            <button data-act="period" data-p="year" data-ref="perYear">Année</button>
-          </div></div>
-        <div class="row-between"><p class="small faint" data-ref="enCaption">Depuis le 1er du mois</p><p class="en-total" data-ref="enTotal">–</p></div>
-        <div class="en-list">${energyHTML}</div>
-      </section>
+      <div class="cams">${camsHTML || '<p class="muted small">Ajoutez vos caméras dans la configuration.</p>'}</div>
     </div>
 
     <section class="card m-only m-sec" data-tabs="securite">
@@ -843,7 +843,7 @@ class EcranMuralCard extends HTMLElement {
     this._ro = new ResizeObserver(() => this._fit());
     this._ro.observe(this._viewport);
 
-    [0, 1].forEach((i) => { const im = this.$['camimg' + i]; if (im) im.addEventListener('error', () => this._camFallback(i)); });
+    [0, 1, 2].forEach((i) => { const im = this.$['camimg' + i]; if (im) im.addEventListener('error', () => this._camFallback(i)); });
     // Onglets du mode téléphone
     const tabs = { '.clock': 'maison', '.alarm': 'maison', '.scenes': 'maison', '.covers': 'maison', '.thermo': 'maison', '.energy': 'maison', '.weather': 'maison', '.tempo': 'maison', '.cams': 'cameras' };
     Object.entries(tabs).forEach(([sel, t]) => { const el = this.shadowRoot.querySelector('.grid ' + sel); if (el) el.dataset.tabs = t; });
@@ -1205,7 +1205,7 @@ class EcranMuralCard extends HTMLElement {
   _camIndex(entity) { return Math.max(0, (this._config.cameras || []).findIndex((c) => c.entity === entity)); }
 
   _updateCams() {
-    (this._config.cameras || []).slice(0, 2).forEach((cam, i) => {
+    (this._config.cameras || []).slice(0, 3).forEach((cam, i) => {
       const s = this._st(cam.entity);
       const img = this.$['camimg' + i];
       const empty = this.$['camempty' + i];
@@ -1216,7 +1216,7 @@ class EcranMuralCard extends HTMLElement {
     });
   }
 
-  _refreshCams() { if (document.hidden) return; if (this.$ && this.$.callOv && !this.$.callOv.hidden) return; (this._config && this._config.cameras || []).slice(0, 2).forEach((_, i) => this._refreshCam(i)); }
+  _refreshCams() { if (document.hidden) return; if (this.$ && this.$.callOv && !this.$.callOv.hidden) return; (this._config && this._config.cameras || []).slice(0, 3).forEach((_, i) => this._refreshCam(i)); }
 
   /* Image fixe indisponible (ex. Netatmo extérieure) : vignette en direct, coupée pendant la veille. */
   _camFallback(i) {
@@ -1245,7 +1245,7 @@ class EcranMuralCard extends HTMLElement {
     this.$['camtime' + i].textContent = '';
   }
 
-  _stopLiveThumbs() { [0, 1].forEach((i) => { const l = this.$ && this.$['camlive' + i]; if (l) l.innerHTML = ''; }); }
+  _stopLiveThumbs() { [0, 1, 2].forEach((i) => { const l = this.$ && this.$['camlive' + i]; if (l) l.innerHTML = ''; }); }
 
   _refreshCam(i) {
     const cam = (this._config.cameras || [])[i];
@@ -2390,7 +2390,7 @@ class EcranMuralCard extends HTMLElement {
 
   _updateCamTools() {
     if (!this.$.camTools) return;
-    const cams = (this._config.cameras || []).slice(0, 2);
+    const cams = (this._config.cameras || []).slice(0, 3);
     const html = cams.map((c, i) => {
       const s = this._st(c.entity);
       const ok = s && s.state !== 'unavailable';
@@ -2689,7 +2689,8 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .chip-open{background:rgba(255,107,74,0.14);color:#FFB3A1}
 .chip .dot,.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
 
-.cams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cams{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:16px}
+.cams .cam{height:auto;min-height:0}
 .cam{position:relative;height:166px;border-radius:24px;overflow:hidden;padding:0;text-align:left;background:rgba(8,10,14,0.55);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
 .cam img{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .visitor{display:inline-block;margin-top:6px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#F2F1EE;font-weight:600;font-size:18px}.visitor.known{background:rgba(91,201,138,.22);color:#BFF0D2}
@@ -2748,17 +2749,18 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .tbtn-hot:active,.tbtn-warm{box-shadow:0 0 30px -4px rgba(242,181,68,0.65),inset 0 1px 0 rgba(255,255,255,0.2)}
 .tbtn-warm{border-color:rgba(242,181,68,0.5)}
 
-.energy{flex:1;padding:16px 18px}
+.energy{flex:none;padding:16px 18px}
 .seg{display:flex;padding:3px;border-radius:999px;background:rgba(255,255,255,0.06)}
 .seg button{border:0;padding:5px 11px;border-radius:999px;font-size:12px;background:transparent;color:#C9CBD0;transition:background .3s ease}
 .seg button.on{background:#F2F1EE;color:#0B0C0E}
 .en-total{font-size:20px;font-weight:300;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
-.en-list{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
-.en-row{display:flex;align-items:center;gap:12px}
+.en-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.en-list > p{grid-column:1/-1}
+.en-row{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:8px 10px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,0.035)}
 .en-ico{flex:none;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center}
 .en-txt{flex:1;min-width:0;display:flex;flex-direction:column}
 .en-name{font-size:12px;color:#A3A6AD}.en-cost{font-size:20px;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}.en-vol{font-size:12px;color:#8A8E97;font-variant-numeric:tabular-nums}
-.en-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.en-side{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:6px;min-width:0}
 .en-bars{display:flex;align-items:flex-end;gap:2px;height:26px}
 .en-bars span{width:4px;border-radius:2px;transition:height .6s cubic-bezier(.34,1.4,.64,1)}
 .en-delta{padding:2px 7px;border-radius:999px;font-size:11px;font-weight:500}
@@ -2964,7 +2966,7 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .mobile .alarm-action{font-size:16px}
 .mobile .alarm-info h1{font-size:34px}
 .mobile .chips{margin-top:6px}
-.mobile .cams{order:2;grid-template-columns:1fr;gap:12px}
+.mobile .cams{order:2;flex:none;grid-template-columns:1fr;grid-auto-rows:auto;gap:12px}
 .mobile .cam{height:auto;aspect-ratio:16/10}
 .mobile .scenes{order:3;gap:10px}
 .mobile .scene{height:96px;padding:12px;border-radius:20px}
@@ -2975,6 +2977,7 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .mobile .cv-label{font-size:12px}
 .mobile .thermo{order:5}
 .mobile .energy{order:6}
+.mobile .en-list{grid-template-columns:1fr;gap:8px}
 .mobile .weather{order:7}
 .mobile .tempo{order:8}
 .mobile .halo{position:fixed}
