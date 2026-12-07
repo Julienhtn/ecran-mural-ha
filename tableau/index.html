@@ -24,7 +24,10 @@ header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
 h1{margin:4px 0 0;font-size:clamp(28px,4vw,40px);font-weight:600;letter-spacing:-.02em}
 .sub{color:var(--mut);font-size:14px;margin-top:4px}
 .clock{font-family:var(--mono);font-size:clamp(28px,4vw,40px);font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.gear{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--mut);display:grid;place-items:center;cursor:pointer;z-index:5}
+/* Bouton du schéma du réseau : en haut à droite, à côté de l'horloge (dans le coin de l'en-tête sur téléphone). */
+.hd-r{display:flex;align-items:center;gap:18px}
+.gear{flex:none;width:48px;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--mut);display:grid;place-items:center;cursor:pointer}
+@media (max-width:600px){header{position:relative}.gear{position:absolute;top:0;right:0}}
 .gear:hover,.gear:focus-visible{color:var(--accent);border-color:rgba(242,181,68,0.45);outline:none}
 .ov{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding-block:max(24px,env(safe-area-inset-top,0px)) 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .ov-in{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
@@ -132,13 +135,12 @@ footer{color:var(--faint);font-size:12px;text-align:center}
       <h1>Serveur maison</h1>
       <div class="sub" id="sub">Connexion au serveur…</div>
     </div>
-    <div class="clock" id="clock">--:--</div>
+    <div class="hd-r"><div class="clock" id="clock">--:--</div><button class="gear" id="gear" type="button" aria-label="Afficher le schéma du réseau"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
   <div class="err" id="err" hidden></div>
   <div class="groupes" id="groupes"></div>
   <footer>Données relevées au chargement de la page · <span id="maj">–</span> · rechargez la page pour les actualiser</footer>
 </div>
-<button class="gear" id="gear" type="button" aria-label="Afficher le schéma du réseau"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-label="Schéma du réseau">
   <div class="ov-in">
     <div class="ov-head"><div><div class="eyebrow">Maison · réseau local</div><h2>Architecture</h2></div><button class="x" id="ovx" type="button" aria-label="Fermer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
