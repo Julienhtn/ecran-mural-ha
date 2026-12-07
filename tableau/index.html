@@ -235,14 +235,13 @@ function scanHtml(sv) {
 }
 function drawNet() {
   const d = lastData; if (!d) return;
-  const sv = d.services || [], n = d.noeud || {};
+  const sv = d.services || [], { groupes } = repartir(d);
   const S = (id) => sv.find((s) => s.id === id) || {};
-  const M = (vmid) => (d.machines || []).find((m) => m.vmid === vmid);
   const ipOf = (s) => (host(s.url || '') || '').split(':')[0];
   const dot = (ok) => ok === true ? '#3DD68C' : ok === false ? '#FF6B4A' : '#5A606E';
   // Liaisons : couleur et tirets par type
   const L = { fibre: ['#F2B544', '', 'Fibre'], eth: ['#9AA0AC', '', 'Ethernet'], wifi: ['#7FB0FF', '6 5', 'Wi-Fi'], zigbee: ['#3DD68C', '2 4', 'Zigbee'], cloud: ['#B9A8FF', '8 6', 'Internet (cloud)'], virt: ['#FF9A5C', '', 'Pont virtuel vmbr0'] };
-  const W = 1320, H = 940;
+  const W = 1320;
   const nodes = {}, out = [];
   const node = (id, x, y, w, h, title, sub, ic, o = {}) => { nodes[id] = { x, y, w, h }; out.push({ id, x, y, w, h, title, sub, ic, ...o }); };
   const C = (id, side) => { const b = nodes[id]; return side === 't' ? [b.x + b.w / 2, b.y] : side === 'b' ? [b.x + b.w / 2, b.y + b.h] : side === 'l' ? [b.x, b.y + b.h / 2] : [b.x + b.w, b.y + b.h / 2]; };
@@ -265,17 +264,28 @@ function drawNet() {
   node('box', 550, 122, 200, 58, 'Box opérateur', 'IP publique · NAT', 'box');
   node('nabu', 250, 122, 240, 58, 'Nabu Casa', 'Accès à distance à HA', 'monde');
   node('gw', 520, 236, 260, 64, 'Google Wifi', '192.168.86.1 · routeur · + point .57', 'lien', { accent: '#9CC2FF' });
-  node('sw', 550, 346, 200, 56, 'Switch 1 Gb', '3 ports utilisés', 'switch', { accent: '#C9CBD0' });
-  // Filaire : Proxmox à gauche, Apple TV et pont Hue côte à côte
-  node('pve', 56, 490, 528, 62, 'Proxmox VE · Dell OptiPlex 3000', `${ipOf(S('proxmox')) || '192.168.86.10'} · ${(n.modele || 'Celeron N5105').replace(/\(R\)|\(TM\)|CPU|Intel|@.*$/g, '').replace(/\s+/g, ' ').trim()} · CPU ${n.cpu != null ? Math.round(n.cpu * 100) + ' %' : '–'} · RAM ${n.memTotal ? Math.round(pct(n.mem, n.memTotal) * 100) + ' %' : '–'}`, 'serveur', { accent: '#FF9A5C', ok: S('proxmox').ok });
-  const guests = [[100, 'ha', 'Home Assistant', 'maison', '#5CC8FF'], [110, 'visages', 'Visages', 'visage', '#B9A8FF'], [120, 'tableau', 'Tableau de bord', 'tableau', '#B9A8FF']];
-  guests.forEach(([vmid, sid, nom, ic, c], i) => {
-    const m = M(vmid), s = S(sid), on = m && m.status === 'running';
-    node('g' + vmid, 56 + i * 182, 640, 164, 92, nom, `${ipOf(s) || '–'}`, ic, { accent: c, ok: m ? on : null, tag: `${m ? (m.type === 'lxc' ? 'LXC' : 'VM') : '—'} ${vmid}`, extra: on ? `${Math.round((m.cpu || 0) * 100)} % · ${Gn(m.mem)}/${Go(m.maxmem)}` : (m ? 'arrêtée' : 'à installer') });
+  node('sw', 550, 346, 200, 56, 'Switch 1 Gb', `${groupes.length + 2} ports utilisés`, 'switch', { accent: '#C9CBD0' });
+  // Filaire : les serveurs Proxmox empilés à gauche (un cadre chacun, ses machines dessous, 3 par rangée),
+  // l'Apple TV et le pont Hue à droite. Mêmes groupes que la page d'accueil (repartir).
+  const GX = 56, PAR = 3, cadres = [];
+  let zy = 474;
+  groupes.forEach((g, gi) => {
+    const n = (g.h && g.h.noeud) || null, hid = 'h' + gi, hy = zy + 16;
+    const cpu = n && n.modele ? n.modele.replace(/\(R\)|\(TM\)|CPU|Intel|@.*$/g, '').replace(/\s+/g, ' ').trim() : '';
+    const sub = [ipOf(g.s) || (g.h && g.h.ip), n && n.nom, cpu, n ? `CPU ${Math.round((n.cpu || 0) * 100)} %` : (g.s.ok === false ? 'hors ligne' : 'mesures indisponibles'), n && n.memTotal ? `RAM ${Math.round(pct(n.mem, n.memTotal) * 100)} %` : ''].filter(Boolean).join(' · ');
+    node(hid, GX, hy, 528, 62, g.s.nom, sub, 'serveur', { accent: '#FF9A5C', ok: g.s.ok });
+    g.cartes.forEach((c, i) => {
+      const m = c.m, on = !!m && m.status === 'running', lxc = !!m && m.type === 'lxc';
+      node(`${hid}g${i}`, GX + (i % PAR) * 182, hy + 150 + Math.floor(i / PAR) * 108, 164, 92, c.s.nom, ipOf(c.s) || c.s.ip || '–', c.s.icone, { accent: lxc ? '#B9A8FF' : '#5CC8FF', ok: m ? on : (c.s.ok == null ? null : c.s.ok), tag: `${m ? (lxc ? 'LXC' : 'VM') : 'N°'} ${c.s.vmid}`, extra: on ? `${Math.round((m.cpu || 0) * 100)} % · ${Gn(m.mem)}/${Go(m.maxmem)}` : (m ? 'arrêtée' : (g.h && !g.h.erreur ? 'à installer' : 'état inconnu')) });
+    });
+    const rangs = Math.ceil(g.cartes.length / PAR);
+    const zh = rangs ? 166 + rangs * 92 + (rangs - 1) * 16 + 18 : 94;
+    cadres.push({ hid, zy, zh, rangs, nb: g.cartes.length });
+    zy += zh + 44;
   });
-  node('appletv', 624, 490, 170, 62, 'Apple TV', sub2('appletv', 'Salon'), 'tv', { ok: okOf(S('appletv')) });
-  node('hue', 808, 490, 170, 62, 'Pont Hue', sub2('hue', 'Passerelle'), 'lien', { ok: okOf(S('hue')) });
-  node('lampes', 808, 640, 170, 62, 'Lampes Hue', 'et détecteur', 'bulb', { ok: null });
+  node('appletv', 640, 490, 170, 62, 'Apple TV', sub2('appletv', 'Salon'), 'tv', { ok: okOf(S('appletv')) });
+  node('hue', 824, 490, 170, 62, 'Pont Hue', sub2('hue', 'Passerelle'), 'lien', { ok: okOf(S('hue')) });
+  node('lampes', 824, 640, 170, 62, 'Lampes Hue', 'et détecteur', 'bulb', { ok: null });
   // Wi-Fi : pile à droite
   const wifi = [['tablette', 'Tablette entrée', 'Fully Kiosk', 'tablette'], ['sonnette', 'Sonnette Netatmo', 'Entrée · cloud', 'sonnette'], ['camjardin', 'Caméra jardin', 'Netatmo · cloud', 'camera'], ['garage', 'Shelly 1 Gen4', 'Garage', 'garage'], ['avosdim', 'Box Avosdim', 'Volets roulants', 'volet'], ['chromecast', 'Google Chromecast', 'Chaîne hi-fi', 'hifi'], ['homemini', 'Google Home Mini', 'Enceinte', 'mini']];
   wifi.forEach(([sid, nom, sub, ic], i) => { const s = S(sid); node(sid, 1030, 330 + i * 74, 260, 58, nom, sub2(sid, sub), ic, { ok: okOf(s) }); });
@@ -285,20 +295,38 @@ function drawNet() {
   const [b2x, b2y] = C('box', 'b'), [gx, gy] = C('gw', 't'); path([[b2x, b2y], [gx, gy]], 'eth', 'Ethernet', b2x + 10, (b2y + gy) / 2 + 4);
   const [g2x, g2y] = C('gw', 'b'), [sx, sy] = C('sw', 't'); path([[g2x, g2y], [sx, sy]], 'eth', '1 Gb', g2x + 10, (g2y + sy) / 2 + 4);
   const [ilx, ily] = C('inet', 'l'), [nrx, nry] = C('nabu', 'r'); path([[ilx, ily], [nrx + 30, ily], [nrx + 30, nry], [nrx, nry]], 'cloud', '', 0, 0);
-  // Switch : un tronc, une barre horizontale, une descente droite par appareil
-  const [swx, swy] = C('sw', 'b'), BUS = 448;
-  const drops = ['pve', 'appletv', 'hue'].map((id) => C(id, 't'));
+  // Switch : un tronc, une barre horizontale, une descente droite par appareil. Le premier serveur est sous la barre ;
+  // les suivants sont rejoints par une descente entre son cadre et l'Apple TV (x = 620), puis par leur côté droit.
+  const [swx, swy] = C('sw', 'b'), BUS = 448, XH = 620;
+  const drops = (cadres.length ? ['h0'] : []).concat(['appletv', 'hue']).map((id) => C(id, 't'));
+  const xs = drops.map((p) => p[0]).concat(cadres.length > 1 ? [XH] : [], [swx]);
   path([[swx, swy], [swx, BUS]], 'eth', '', 0, 0);
-  path([[Math.min(...drops.map((p) => p[0])), BUS], [Math.max(...drops.map((p) => p[0])), BUS]], 'eth', '', 0, 0);
+  path([[Math.min(...xs), BUS], [Math.max(...xs), BUS]], 'eth', '', 0, 0);
   drops.forEach(([x, y]) => path([[x, BUS], [x, y]], 'eth', '', 0, 0));
+  if (cadres.length > 1) {
+    path([[XH, BUS], [XH, C(cadres[cadres.length - 1].hid, 'r')[1]]], 'eth', '', 0, 0);
+    cadres.slice(1).forEach((k) => { const [rx, ry] = C(k.hid, 'r'); path([[XH, ry], [rx, ry]], 'eth', '', 0, 0); });
+  }
   lab('Ethernet 1 Gb', 'eth', swx + 10, 434);
-  // Proxmox → machines : même principe
-  const [pbx, pby] = C('pve', 'b'), VB = 604;
-  const gd = guests.map(([vmid]) => C('g' + vmid, 't'));
-  path([[pbx, pby], [pbx, VB]], 'virt', '', 0, 0);
-  path([[gd[0][0], VB], [gd[gd.length - 1][0], VB]], 'virt', '', 0, 0);
-  gd.forEach(([x, y]) => path([[x, VB], [x, y]], 'virt', '', 0, 0));
-  lab('vmbr0 · pont virtuel', 'virt', pbx + 10, VB - 6);
+  // Chaque Proxmox → ses machines : un tronc, une barre par rangée, une descente par machine
+  cadres.forEach((k) => {
+    if (!k.nb) return;
+    const [pbx, pby] = C(k.hid, 'b');
+    let vb0 = 0, vbN = 0;
+    for (let r = 0; r < k.rangs; r++) {
+      const tops = [];
+      for (let i = r * PAR; i < Math.min(k.nb, (r + 1) * PAR); i++) tops.push(C(`${k.hid}g${i}`, 't'));
+      const VB = tops[0][1] - (r === 0 ? 36 : 8);  // rangées suivantes : la barre passe dans l'espace entre deux rangées
+      if (r === 0) vb0 = VB;
+      vbN = VB;
+      const gauche = k.rangs > 1 ? 48 : Math.min(tops[0][0], pbx), droite = r === 0 ? Math.max(tops[tops.length - 1][0], pbx) : tops[tops.length - 1][0];
+      path([[gauche, VB], [droite, VB]], 'virt', '', 0, 0);
+      tops.forEach(([x, y]) => path([[x, VB], [x, y]], 'virt', '', 0, 0));
+    }
+    path([[pbx, pby], [pbx, vb0]], 'virt', '', 0, 0);
+    if (k.rangs > 1) path([[48, vb0], [48, vbN]], 'virt', '', 0, 0);
+    lab('vmbr0 · pont virtuel', 'virt', pbx + 10, vb0 - 6);
+  });
   const [hbx, hby] = C('hue', 'b'), [lpx, lpy] = C('lampes', 't'); path([[hbx, hby], [lpx, lpy]], 'zigbee', 'Zigbee', hbx + 10, (hby + lpy) / 2 + 4);
   // Wi-Fi : barre verticale, une branche horizontale par appareil
   const [grx, gry] = C('gw', 'r'), WB = 1006;
@@ -306,11 +334,13 @@ function drawNet() {
   path([[grx, gry], [WB, gry], [WB, wl[wl.length - 1][1]]], 'wifi', '', 0, 0);
   wl.forEach(([x, y]) => path([[WB, y], [x, y]], 'wifi', '', 0, 0));
   lab('Wi-Fi', 'wifi', 800, gry - 8);
-  const zones = `<rect x="24" y="200" width="1280" height="724" rx="22" fill="rgba(61,214,140,0.025)" stroke="rgba(61,214,140,0.35)" stroke-dasharray="6 6"/>
+  // Hauteur du schéma : celle d'origine, ou plus si les cadres des serveurs descendent plus bas.
+  const lanBas = Math.max(924, cadres.length ? zy - 44 + 50 : 0), H = lanBas + 16;
+  const zones = `<rect x="24" y="200" width="1280" height="${lanBas - 200}" rx="22" fill="rgba(61,214,140,0.025)" stroke="rgba(61,214,140,0.35)" stroke-dasharray="6 6"/>
     <text x="44" y="226" font-size="12" font-weight="700" fill="#7BE2AE" letter-spacing="1.5">LAN 192.168.86.0/24</text>
     <text x="44" y="244" font-size="11" fill="#7F8592">Pas de VLAN · réseau unique</text>
-    <rect x="40" y="474" width="560" height="276" rx="18" fill="rgba(255,154,92,0.03)" stroke="rgba(255,154,92,0.45)"/>
-    <text x="56" y="770" font-size="11" fill="#B07A5C" letter-spacing="1.2">HÔTE PHYSIQUE</text>
+    ${cadres.map((k) => `<rect x="40" y="${k.zy}" width="560" height="${k.zh}" rx="18" fill="rgba(255,154,92,0.03)" stroke="rgba(255,154,92,0.45)"/>
+    <text x="56" y="${k.zy + k.zh + 20}" font-size="11" fill="#B07A5C" letter-spacing="1.2">HÔTE PHYSIQUE</text>`).join('')}
     <rect x="1018" y="316" width="284" height="530" rx="18" fill="rgba(127,176,255,0.025)" stroke="rgba(127,176,255,0.35)" stroke-dasharray="4 5"/>
     <text x="1034" y="866" font-size="11" fill="#7F96BF" letter-spacing="1.2">WI-FI</text>`;
   const ICO = (name, x, y, c) => `<g transform="translate(${x},${y})" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.lien}</g>`;
