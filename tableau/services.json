@@ -1,7 +1,7 @@
 [
   {
     "id": "proxmox",
-    "nom": "Proxmox",
+    "nom": "Proxmox · OptiPlex",
     "url": "https://192.168.86.10:8006",
     "icone": "serveur",
     "noeud": true,
@@ -13,21 +13,42 @@
     "url": "http://192.168.86.11",
     "icone": "maison",
     "vmid": 100,
-    "logo": "home-assistant"
+    "logo": "home-assistant",
+    "hote": "proxmox"
   },
   {
     "id": "visages",
     "nom": "Visages",
     "url": "http://192.168.86.12:8099",
     "icone": "visage",
-    "vmid": 110
+    "vmid": 110,
+    "hote": "proxmox"
   },
   {
     "id": "tableau",
     "nom": "Tableau de bord",
     "url": "http://192.168.86.100",
     "icone": "tableau",
-    "vmid": 120
+    "vmid": 120,
+    "hote": "proxmox"
+  },
+  {
+    "id": "proxmox2",
+    "nom": "Proxmox · ProDesk",
+    "url": "https://192.168.86.9:8006",
+    "icone": "serveur",
+    "noeud": true,
+    "logo": "proxmox"
+  },
+  {
+    "id": "dev",
+    "nom": "Dev",
+    "ip": "192.168.86.30",
+    "verif": "tcp://192.168.86.30:22",
+    "icone": "code",
+    "vmid": 200,
+    "hote": "proxmox2",
+    "note": "Debian 13 · accès SSH"
   },
   {
     "id": "tablette",

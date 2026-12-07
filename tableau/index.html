@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Mise en page : en-tête avec horloge, puis une grille de boutons rectangulaires. Chaque bouton ouvre le service et porte ses propres mesures (processeur, mémoire, disque) quand il tourne sur le serveur. */
+/* Mise en page : en-tête avec horloge, puis un cadre par serveur Proxmox (le serveur en tête, ses machines dedans), puis les autres appareils. Chaque bouton ouvre le service et porte ses propres mesures (processeur, mémoire, disque). */
 :root{
   --bg:#08090C; --panel:#121419; --line:#23262E;
   --fg:#F2F1EE; --mut:#9A9DA6; --faint:#666A74;
@@ -96,6 +96,28 @@ h1{margin:4px 0 0;font-size:clamp(28px,4vw,40px);font-weight:600;letter-spacing:
 .mt span em{font-style:normal;font-family:var(--mono);font-size:14px;color:var(--fg);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mt i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,0.07);overflow:hidden}
 .mt i b{display:block;height:100%;border-radius:3px;transition:width .6s ease}
+.groupes{display:flex;flex-direction:column;gap:22px}
+.grp{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:26px;border:1px solid rgba(255,154,92,0.32);background:linear-gradient(rgba(255,154,92,0.05),rgba(255,154,92,0.015))}
+.grp>.tile{background:transparent;border-color:transparent;border-radius:14px;padding:4px 6px 2px}
+.grp>.tile:hover{transform:none;border-color:transparent}
+.grp>.tile:hover .name b{color:var(--accent)}
+.grp>.tile .metrics{border-top-color:rgba(255,154,92,0.18)}
+.grp .lbl,.sec .lbl{padding-left:6px}
+.grp .tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.grp .tiles .tile{grid-template-columns:46px minmax(0,1fr) auto;column-gap:14px;row-gap:12px;padding:16px 18px;border-radius:16px}
+.grp .tiles .ico{width:46px;height:46px;border-radius:13px}
+.grp .tiles .ico .logo{width:28px;height:28px}
+.grp .tiles .name b{font-size:16px}
+.grp .tiles .state u{display:none}
+.grp .tiles .metrics{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:12px;padding-top:12px}
+.grp .tiles .mt span em{font-size:13px}
+.state u{text-decoration:none}
+@media (max-width:520px){.state u{display:none}.grp{padding:12px;border-radius:22px}}
+.sec{display:flex;flex-direction:column;gap:14px}
+.note{font-size:13px;color:#F5CF8A;background:rgba(242,181,68,0.07);border:1px solid rgba(242,181,68,0.28);border-radius:12px;padding:10px 14px}
+.tile.fixe{cursor:default}
+.tile.fixe:hover{transform:none;border-color:var(--line)}
+.name code:empty{display:none}
 footer{color:var(--faint);font-size:12px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -111,7 +133,7 @@ footer{color:var(--faint);font-size:12px;text-align:center}
     <div class="clock" id="clock">--:--</div>
   </header>
   <div class="err" id="err" hidden></div>
-  <div class="tiles" id="tiles"></div>
+  <div class="groupes" id="groupes"></div>
   <footer>Données relevées au chargement de la page · <span id="maj">–</span> · rechargez la page pour les actualiser</footer>
 </div>
 <button class="gear" id="gear" type="button" aria-label="Afficher le schéma du réseau"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -139,11 +161,13 @@ const ICONS = {
   camera: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
   tablette: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M11 18h2"/>',
+  code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
+  cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   garage: '<path d="M3 10.5L12 4l9 6.5V20H3z"/><path d="M7 20v-7.5h10V20M7 15h10M7 17.5h10"/>',
   monde: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
   lien: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
-const COLORS = { sonnette: ['rgba(200,200,210,0.12)', '#D6D8DD'], camera: ['rgba(200,200,210,0.12)', '#D6D8DD'], volet: ['rgba(200,200,210,0.12)', '#D6D8DD'], hifi: ['rgba(200,200,210,0.12)', '#D6D8DD'], mini: ['rgba(200,200,210,0.12)', '#D6D8DD'], tv: ['rgba(200,200,210,0.12)', '#D6D8DD'], box: ['rgba(200,200,210,0.12)', '#D6D8DD'], serveur: ['rgba(255,138,76,0.14)', '#FF9A5C'], maison: ['rgba(65,189,245,0.14)', '#5CC8FF'], visage: ['rgba(177,151,255,0.14)', '#B9A8FF'], tableau: ['rgba(242,181,68,0.14)', '#F2B544'], tablette: ['rgba(242,181,68,0.14)', '#F2B544'], garage: ['rgba(61,214,140,0.14)', '#3DD68C'], monde: ['rgba(127,176,255,0.14)', '#9CC2FF'] };
+const COLORS = { code: ['rgba(177,151,255,0.14)', '#B9A8FF'], cube: ['rgba(200,200,210,0.12)', '#D6D8DD'], sonnette: ['rgba(200,200,210,0.12)', '#D6D8DD'], camera: ['rgba(200,200,210,0.12)', '#D6D8DD'], volet: ['rgba(200,200,210,0.12)', '#D6D8DD'], hifi: ['rgba(200,200,210,0.12)', '#D6D8DD'], mini: ['rgba(200,200,210,0.12)', '#D6D8DD'], tv: ['rgba(200,200,210,0.12)', '#D6D8DD'], box: ['rgba(200,200,210,0.12)', '#D6D8DD'], serveur: ['rgba(255,138,76,0.14)', '#FF9A5C'], maison: ['rgba(65,189,245,0.14)', '#5CC8FF'], visage: ['rgba(177,151,255,0.14)', '#B9A8FF'], tableau: ['rgba(242,181,68,0.14)', '#F2B544'], tablette: ['rgba(242,181,68,0.14)', '#F2B544'], garage: ['rgba(61,214,140,0.14)', '#3DD68C'], monde: ['rgba(127,176,255,0.14)', '#9CC2FF'] };
 // Logos officiels : projet libre « dashboard-icons » (chargés depuis internet ; pictogramme générique si indisponible).
 const LOGOS = 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons';
 window.svgFor = (name) => svg(name, 28);
@@ -158,31 +182,31 @@ const col = (p) => p > 0.9 ? 'var(--bad)' : p > 0.75 ? 'var(--warn)' : 'var(--ok
 const bar = (label, p, txt) => `<div class="mt"><span>${label}<em>${txt}</em></span><i><b style="width:${Math.max(0, Math.min(100, p * 100)).toFixed(1)}%;background:${col(p)}"></b></i></div>`;
 const info = (label, txt) => `<div class="mt txt"><span>${label}<em>${txt}</em></span></div>`;
 
-function metrics(s, d) {
-  const n = d.noeud;
-  if (s.noeud && n) {
-    return bar('Processeur', n.cpu || 0, Math.round((n.cpu || 0) * 100) + ' %')
-      + bar('Mémoire', pct(n.mem, n.memTotal), `${Gn(n.mem)} / ${Go(n.memTotal)}`)
-      + bar('Disque', pct(n.disque, n.disqueTotal), `${Gn(n.disque)} / ${Go(n.disqueTotal)}`)
-      + info('Allumé depuis', dur(n.uptime));
-  }
-  if (s.vmid != null) {
-    const m = (d.machines || []).find((x) => x.vmid === s.vmid);
-    if (!m) return '';
-    if (m.status !== 'running') return info('État', 'arrêtée');
-    return bar('Processeur', m.cpu || 0, Math.round((m.cpu || 0) * 100) + ' %')
-      + bar('Mémoire', pct(m.mem, m.maxmem), `${Gn(m.mem)} / ${Go(m.maxmem)}`)
-      + info('Allumée depuis', dur(m.uptime));
-  }
-  return '';
+// Mesures d'un serveur Proxmox (h : son entrée dans « hotes ») et d'une machine (m).
+function mesuresNoeud(h) {
+  const n = h && h.noeud;
+  if (!n) return '';
+  return bar('Processeur', n.cpu || 0, Math.round((n.cpu || 0) * 100) + ' %')
+    + bar('Mémoire', pct(n.mem, n.memTotal), `${Gn(n.mem)} / ${Go(n.memTotal)}`)
+    + bar('Disque', pct(n.disque, n.disqueTotal), `${Gn(n.disque)} / ${Go(n.disqueTotal)}`)
+    + info('Allumé depuis', dur(n.uptime));
 }
-
-function subline(s, d) {
-  if (s.noeud && d.noeud) return d.noeud.modele ? `${d.noeud.modele.replace(/\(R\)|\(TM\)|CPU|@.*$/g, '').replace(/\s+/g, ' ').trim()} · ${d.noeud.coeurs || '?'} cœurs` : 'Serveur';
-  if (s.vmid != null) {
-    const m = (d.machines || []).find((x) => x.vmid === s.vmid);
-    return m ? `${m.type === 'lxc' ? 'Conteneur' : 'Machine virtuelle'} ${m.vmid} · « ${m.name} »` : `N° ${s.vmid} · pas encore installé`;
+function mesuresVm(m) {
+  if (!m) return '';
+  if (m.status !== 'running') return '';  // l'état « arrêtée » est déjà affiché à droite du nom
+  return bar('Processeur', m.cpu || 0, Math.round((m.cpu || 0) * 100) + ' %')
+    + bar('Mémoire', pct(m.mem, m.maxmem), `${Gn(m.mem)} / ${Go(m.maxmem)}`)
+    + info('Allumée depuis', dur(m.uptime));
+}
+function sousTitre(c, g) {
+  const s = c.s;
+  if (c.noeud) {
+    const n = g.h && g.h.noeud;
+    if (!n) return 'Serveur';
+    const cpu = n.modele ? `${n.modele.replace(/\(R\)|\(TM\)|CPU|@.*$/g, '').replace(/\s+/g, ' ').trim()} · ${n.coeurs || '?'} cœurs` : 'Serveur';
+    return `${n.nom} · ${cpu}`;
   }
+  if (c.vm) return c.m ? `${c.m.type === 'lxc' ? 'Conteneur' : 'VM'} ${c.m.vmid} · « ${c.m.name} »` : `N° ${s.vmid} · ${g.h && !g.h.erreur ? 'pas encore installé' : 'état inconnu'}`;
   return s.externe ? 'Accès depuis internet' : 'Appareil du réseau';
 }
 
@@ -309,37 +333,94 @@ $('gear').addEventListener('click', () => { $('ov').hidden = false; drawNet(); }
 $('ovx').addEventListener('click', () => { $('ov').hidden = true; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('ov').hidden = true; });
 
+// Répartition des tuiles : un groupe par serveur Proxmox (tuile « noeud »), ses machines dedans, le reste à part.
+// Une machine va dans le serveur indiqué par « hote » (identifiant de la tuile du serveur), sinon dans celui
+// qui porte son numéro. Les machines sans tuile dans services.json reçoivent une tuile automatique.
+function repartir(d) {
+  const sv = (d.services || []).filter((s) => s.tuile !== false);
+  const hotes = (d.hotes || []).slice();
+  const prendre = (s) => { const i = hotes.findIndex((h) => (h.ip && h.ip === host(s.url || '').split(':')[0]) || (typeof s.noeud === 'string' && h.nom === s.noeud)); return i < 0 ? null : hotes.splice(i, 1)[0]; };
+  const groupes = sv.filter((s) => s.noeud).map((s) => ({ s, h: prendre(s), cartes: [] }));
+  // Nœud renvoyé par Proxmox mais absent de services.json (grappe) : groupe automatique.
+  hotes.filter((h) => h.nom).forEach((h) => groupes.push({ s: { id: 'srv-' + h.nom, nom: 'Proxmox · ' + h.nom, url: h.ip ? `https://${h.ip}:8006` : '', icone: 'serveur', logo: 'proxmox', noeud: true }, h, cartes: [] }));
+  const autres = [];
+  sv.filter((s) => !s.noeud).forEach((s) => {
+    if (s.vmid == null) { autres.push({ s }); return; }
+    const g = (s.hote && groupes.find((x) => x.s.id === s.hote)) || groupes.find((x) => x.h && x.h.machines.some((m) => m.vmid === s.vmid)) || groupes[0];
+    if (!g) { autres.push({ s }); return; }
+    g.cartes.push({ s, vm: true, m: (g.h && g.h.machines.find((m) => m.vmid === s.vmid)) || null });
+  });
+  groupes.forEach((g) => {
+    const pris = new Set(g.cartes.map((c) => c.s.vmid));
+    ((g.h && g.h.machines) || []).filter((m) => !pris.has(m.vmid)).forEach((m) => g.cartes.push({ s: { id: `auto-${g.s.id}-${m.vmid}`, nom: m.name || 'Machine ' + m.vmid, icone: m.type === 'lxc' ? 'cube' : 'tv', vmid: m.vmid }, vm: true, m }));
+  });
+  return { groupes, autres };
+}
+
+function tuile(c) {
+  const s = c.s, lien = !!s.url;
+  return `<${lien ? `a href="${esc(s.url)}" target="_blank" rel="noopener"` : 'div'} class="tile${lien ? '' : ' fixe'}">
+    ${logoHtml(s, 28)}
+    <span class="name"><b>${esc(s.nom)}</b><code>${esc(lien ? s.url.replace(/^https?:\/\//, '') : s.ip || '')}</code><small data-sub="${esc(s.id)}"></small></span>
+    <span class="state" data-st="${esc(s.id)}"><i></i><span></span></span>
+    <div class="metrics" data-mt="${esc(s.id)}"></div>
+  </${lien ? 'a' : 'div'}>`;
+}
+
+function majTuile(c, g) {
+  const s = c.s, q = (a) => document.querySelector(`[${a}="${CSS.escape(s.id)}"]`);
+  const st = q('data-st'), mt = q('data-mt'), sb = q('data-sub');
+  if (!st) return;
+  // État : vérification réseau du service si elle existe, sinon état de la machine dans Proxmox.
+  let cls = '', txt = (s.url || s.verif) ? '…' : '';
+  if (s.externe) txt = 'internet';
+  else if (s.ok === true) { cls = 'ok'; txt = `en ligne<u> · ${esc(s.ms)} ms</u>`; }
+  else if (c.m && c.m.status !== 'running') txt = 'arrêtée';
+  else if (s.ok === false) { cls = 'ko'; txt = 'hors ligne'; }
+  else if (c.m) { cls = 'ok'; txt = 'en marche'; }
+  st.className = 'state ' + cls;
+  st.lastElementChild.innerHTML = txt;
+  mt.innerHTML = c.noeud ? mesuresNoeud(g.h) : c.vm ? mesuresVm(c.m) : '';
+  sb.textContent = sousTitre(c, g || {});
+}
+
+function noteGroupe(g) {
+  if (g.s.ok === false) return 'Serveur éteint ou injoignable.';
+  if (!g.h) return 'Serveur pas encore relié au tableau de bord : ses mesures et ses machines apparaîtront une fois son jeton de lecture ajouté (tableau/jeton.sh).';
+  if (g.h.erreur && g.h.erreur !== 'hors ligne') return `Proxmox ne donne pas ses mesures (${g.h.erreur}).`;
+  return '';
+}
+
 let built = '';
 function render(d) {
   lastData = d;
   if (!$('ov').hidden) drawNet();
-  $('err').hidden = !d.erreur;
-  if (d.erreur) $('err').textContent = 'Le serveur Proxmox ne répond pas (' + d.erreur + '). Les raccourcis restent utilisables.';
+  const { groupes, autres } = repartir(d);
+  const hotes = d.hotes || [];
+  const panne = hotes.length > 0 && hotes.every((h) => h.erreur);
+  $('err').hidden = !panne;
+  if (panne) $('err').textContent = (hotes.length > 1 ? 'Aucun serveur Proxmox ne répond' : 'Le serveur Proxmox ne répond pas') + ' (' + hotes[0].erreur + '). Les raccourcis restent utilisables.';
+  const enMarche = hotes.reduce((t, h) => t + (h.machines || []).filter((m) => m.status === 'running').length, 0);
   const n = d.noeud;
-  if (n) $('sub').textContent = `Proxmox ${n.version ? (n.version.split('/')[1] || '') : ''} · ${(d.machines || []).filter((m) => m.status === 'running').length} machines en marche`;
-  const sv = (d.services || []).filter((s) => s.tuile !== false);
-  const key = sv.map((s) => s.id).join('|');
+  $('sub').textContent = (groupes.length > 1 ? `${groupes.length} serveurs Proxmox` : `Proxmox ${n && n.version ? (n.version.split('/')[1] || '') : ''}`.trim())
+    + ` · ${enMarche} machine${enMarche > 1 ? 's' : ''} en marche`;
+  const key = groupes.map((g) => g.s.id + ':' + g.cartes.map((c) => c.s.id).join(',')).join('|') + '||' + autres.map((c) => c.s.id).join(',');
   if (key !== built) {
     built = key;
-    $('tiles').innerHTML = sv.map((s) => {
-      const c = COLORS[s.icone] || COLORS.monde;
-      return `<a class="tile" href="${esc(s.url)}" target="_blank" rel="noopener">
-        <span class="ico" style="--c:${c[0]};--ic:${c[1]}">${s.logo ? `<img class="logo" alt="" src="${LOGOS}/svg/${esc(s.logo)}.svg" data-png="${LOGOS}/png/${esc(s.logo)}.png" onerror="if(this.dataset.png){this.src=this.dataset.png;this.dataset.png='';}else{this.replaceWith(document.createRange().createContextualFragment(window.svgFor('${esc(s.icone)}')));}">` : svg(s.icone, 28)}</span>
-        <span class="name"><b>${esc(s.nom)}</b><code>${esc(s.url.replace(/^https?:\/\//, ''))}</code><small data-sub="${esc(s.id)}"></small></span>
-        <span class="state" data-st="${esc(s.id)}"><i></i><span></span></span>
-        <div class="metrics" data-mt="${esc(s.id)}"></div>
-      </a>`;
-    }).join('');
+    $('groupes').innerHTML = groupes.map((g) => `<section class="grp">
+        ${tuile({ s: g.s })}
+        <div class="note" data-note="${esc(g.s.id)}" hidden></div>
+        ${g.cartes.length ? `<div class="lbl">Machines · ${g.cartes.length}</div><div class="tiles">${g.cartes.map(tuile).join('')}</div>` : ''}
+      </section>`).join('')
+      + (autres.length ? `<section class="sec">${groupes.length ? '<div class="lbl">Autres appareils</div>' : ''}<div class="tiles">${autres.map(tuile).join('')}</div></section>` : '');
   }
-  sv.forEach((s) => {
-    const q = (a) => document.querySelector(`[${a}="${CSS.escape(s.id)}"]`);
-    const st = q('data-st'), mt = q('data-mt'), sb = q('data-sub');
-    if (!st) return;
-    st.className = 'state ' + (s.externe ? '' : s.ok === true ? 'ok' : s.ok === false ? 'ko' : '');
-    st.lastElementChild.textContent = s.externe ? 'internet' : s.ok === true ? `en ligne · ${s.ms} ms` : s.ok === false ? 'hors ligne' : '…';
-    mt.innerHTML = metrics(s, d);
-    sb.textContent = subline(s, d);
+  groupes.forEach((g) => {
+    majTuile({ s: g.s, noeud: true }, g);
+    g.cartes.forEach((c) => majTuile(c, g));
+    const nt = document.querySelector(`[data-note="${CSS.escape(g.s.id)}"]`), txt = noteGroupe(g);
+    if (nt) { nt.hidden = !txt; nt.textContent = txt; }
   });
+  autres.forEach((c) => majTuile(c, null));
   $('maj').textContent = new Date().toLocaleTimeString('fr-FR');
 }
 

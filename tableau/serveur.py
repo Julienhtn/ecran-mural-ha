@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Tableau de bord de la maison : état du serveur Proxmox en direct + raccourcis vers les services.
+"""Tableau de bord de la maison : état des serveurs Proxmox en direct + raccourcis vers les services.
 
 Aucune dépendance (bibliothèque standard Python uniquement).
 Configuration par variables d'environnement (fichier /opt/tableau/config.env) :
   PVE_URL      https://192.168.86.10:8006
   PVE_TOKEN    tableau@pve!lecture=<secret>   (jeton en lecture seule, rôle PVEAuditor)
+  PVE2_URL     https://192.168.86.9:8006      (facultatif : un 2e Proxmox, puis PVE3_URL… jusqu'à PVE9_URL)
+  PVE2_TOKEN   tableau@pve!lecture2=<secret>  (créé par jeton.sh sur ce 2e Proxmox)
   PORT         80
 Les services affichés sont dans /opt/tableau/services.json.
 """
@@ -22,6 +24,12 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 PVE_URL = os.environ.get("PVE_URL", "https://192.168.86.10:8006").rstrip("/")
 PVE_TOKEN = os.environ.get("PVE_TOKEN", "")
 PORT = int(os.environ.get("PORT", "80"))
+# Serveurs Proxmox interrogés, dans l'ordre : (adresse, jeton).
+SERVEURS = [(PVE_URL, PVE_TOKEN)]
+for _i in range(2, 10):
+    _u = os.environ.get(f"PVE{_i}_URL", "").rstrip("/")
+    if _u:
+        SERVEURS.append((_u, os.environ.get(f"PVE{_i}_TOKEN", "")))
 
 # Certificat auto-signé de Proxmox : appel local uniquement, sans vérification.
 CTX = ssl.create_default_context()
@@ -29,8 +37,8 @@ CTX.check_hostname = False
 CTX.verify_mode = ssl.CERT_NONE
 
 
-def pve(chemin):
-    req = urllib.request.Request(PVE_URL + "/api2/json" + chemin, headers={"Authorization": "PVEAPIToken=" + PVE_TOKEN})
+def pve(chemin, url=PVE_URL, jeton=PVE_TOKEN):
+    req = urllib.request.Request(url + "/api2/json" + chemin, headers={"Authorization": "PVEAPIToken=" + jeton})
     with urllib.request.urlopen(req, timeout=4, context=CTX) as r:
         return json.loads(r.read().decode())["data"]
 
@@ -119,6 +127,57 @@ def scanner_reseau():
         time.sleep(180)
 
 
+def relever(url, jeton):
+    """Interroge un Proxmox et renvoie une entrée par nœud (une seule, sauf grappe), chacune avec ses machines."""
+    ip = urllib.parse.urlparse(url).hostname
+    vide = {"ip": ip, "url": url, "nom": None, "erreur": None, "noeud": None, "machines": [], "stockage": []}
+    try:
+        if not jeton:
+            raise ValueError("jeton non configuré")
+        noms = sorted(n["node"] for n in pve("/nodes", url, jeton))
+        ips = {}
+        if len(noms) > 1:  # grappe : adresse de chaque nœud
+            try:
+                ips = {c.get("name"): c.get("ip") for c in pve("/cluster/status", url, jeton) if c.get("type") == "node"}
+            except Exception:
+                pass
+        invites = pve("/cluster/resources?type=vm", url, jeton)
+        stock = pve("/cluster/resources?type=storage", url, jeton)
+        hotes = []
+        for n in noms:
+            h = dict(vide, nom=n, ip=ips.get(n) or (ip if len(noms) == 1 else None), machines=[], stockage=[])
+            try:
+                st = pve(f"/nodes/{n}/status", url, jeton)
+                h["noeud"] = {
+                    "nom": n,
+                    "cpu": st.get("cpu", 0),
+                    "coeurs": (st.get("cpuinfo") or {}).get("cpus"),
+                    "modele": (st.get("cpuinfo") or {}).get("model"),
+                    "mem": (st.get("memory") or {}).get("used"),
+                    "memTotal": (st.get("memory") or {}).get("total"),
+                    "disque": (st.get("rootfs") or {}).get("used"),
+                    "disqueTotal": (st.get("rootfs") or {}).get("total"),
+                    "charge": st.get("loadavg"),
+                    "uptime": st.get("uptime"),
+                    "version": st.get("pveversion"),
+                }
+            except Exception as e:  # nœud d'une grappe éteint : ses machines restent listées
+                h["erreur"] = str(e)[:200]
+            for g in invites:
+                if g.get("node") == n:
+                    m = {k: g.get(k) for k in ("vmid", "name", "type", "status", "cpu", "maxcpu", "mem", "maxmem", "uptime", "disk", "maxdisk")}
+                    m["noeud"] = n
+                    h["machines"].append(m)
+            h["machines"].sort(key=lambda g: g.get("vmid") or 0)
+            for x in stock:
+                if x.get("node") == n and x.get("maxdisk"):
+                    h["stockage"].append({"nom": x.get("storage"), "util": x.get("disk"), "total": x.get("maxdisk")})
+            hotes.append(h)
+        return hotes
+    except Exception as e:  # Proxmox injoignable ou jeton invalide : la page l'affiche.
+        return [dict(vide, erreur=str(e)[:200])]
+
+
 CACHE = {"t": 0, "data": None}
 VERROU = threading.Lock()
 
@@ -127,33 +186,40 @@ def etat():
     with VERROU:
         if time.time() - CACHE["t"] < 1.5 and CACHE["data"]:
             return CACHE["data"]
-        out = {"heure": time.time(), "erreur": None, "noeud": None, "machines": [], "stockage": []}
-        try:
-            noeuds = pve("/nodes")
-            n = noeuds[0]["node"]
-            st = pve(f"/nodes/{n}/status")
-            out["noeud"] = {
-                "nom": n,
-                "cpu": st.get("cpu", 0),
-                "coeurs": (st.get("cpuinfo") or {}).get("cpus"),
-                "modele": (st.get("cpuinfo") or {}).get("model"),
-                "mem": (st.get("memory") or {}).get("used"),
-                "memTotal": (st.get("memory") or {}).get("total"),
-                "disque": (st.get("rootfs") or {}).get("used"),
-                "disqueTotal": (st.get("rootfs") or {}).get("total"),
-                "charge": st.get("loadavg"),
-                "uptime": st.get("uptime"),
-                "version": st.get("pveversion"),
-            }
-            for g in pve("/cluster/resources?type=vm"):
-                out["machines"].append({k: g.get(k) for k in ("vmid", "name", "type", "status", "cpu", "maxcpu", "mem", "maxmem", "uptime", "disk", "maxdisk")})
-            out["machines"].sort(key=lambda g: g.get("vmid") or 0)
-            for s in pve("/cluster/resources?type=storage"):
-                if s.get("maxdisk"):
-                    out["stockage"].append({"nom": s.get("storage"), "util": s.get("disk"), "total": s.get("maxdisk")})
-        except Exception as e:  # Proxmox injoignable ou jeton invalide : la page l'affiche.
-            out["erreur"] = str(e)[:200]
         services = charger_services()
+        # Serveur déjà vu hors ligne par la vérification de fond : inutile d'attendre son délai de réponse.
+        eteints = {urllib.parse.urlparse(s.get("url", "")).hostname for s in services
+                   if s.get("noeud") and DISPO.get(s["id"], {}).get("ok") is False}
+        releves = [None] * len(SERVEURS)
+
+        def un(i, url, jeton):
+            ip = urllib.parse.urlparse(url).hostname
+            if ip in eteints:
+                releves[i] = [{"ip": ip, "url": url, "nom": None, "erreur": "hors ligne", "noeud": None, "machines": [], "stockage": []}]
+            else:
+                releves[i] = relever(url, jeton)
+
+        fils = [threading.Thread(target=un, args=(i, u, j), daemon=True) for i, (u, j) in enumerate(SERVEURS)]
+        for f in fils:
+            f.start()
+        for f in fils:
+            f.join()
+        hotes, vus = [], set()
+        for r in releves:
+            for h in r or []:
+                if h["nom"] and h["nom"] in vus:  # deux adresses de la même grappe
+                    continue
+                vus.add(h["nom"])
+                hotes.append(h)
+        # « noeud », « machines », « stockage », « erreur » : premier serveur et liste à plat, pour le schéma du réseau.
+        out = {
+            "heure": time.time(),
+            "erreur": hotes[0]["erreur"] if hotes else "aucun serveur configuré",
+            "noeud": hotes[0]["noeud"] if hotes else None,
+            "machines": sorted((m for h in hotes for m in h["machines"]), key=lambda g: g.get("vmid") or 0),
+            "stockage": [x for h in hotes for x in h["stockage"]],
+            "hotes": hotes,
+        }
         out["services"] = [dict(s, **DISPO.get(s["id"], {})) for s in services]
         CACHE.update(t=time.time(), data=out)
         return out
