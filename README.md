@@ -53,6 +53,16 @@ Les blocs non configurés ou indisponibles affichent « non connecté » au lieu
 - **Volets** : boutons sans retour d'état (haut = ouvrir, bas = fermer) ; un groupe peut piloter plusieurs volets.
 - **Consommations** : lues dans les statistiques long terme (les mêmes que le tableau Énergie). `price` en € par kWh ou par m³ ; sans prix, la carte affiche le volume.
 - **Visio** : chaque iPhone reçoit une notification qui ouvre la salle ; la tablette rejoint la même salle.
+- **Appeler la tablette** : depuis l'appli Home Assistant (téléphone), la liste « Qui appeler ? » propose aussi **Tablette**. La tablette sonne et affiche « Décrocher / Refuser » ; sans réponse au bout de `ring_seconds` (45 s), l'appel s'arrête. Le bouton apparaît dès que l'assistant `input_text.ecran_mural_signal` existe (texte, longueur max 255). Il sert aussi de canal entre les deux appareils, ce qui marche même si la tablette n'est pas administrateur. La tablette est reconnue à son utilisateur Home Assistant dont le nom contient « tablette ». Sur le téléphone, son propre iPhone disparaît de la liste. Options :
+
+```yaml
+call:
+  tablet:                 # ou « tablet: false » pour masquer le bouton
+    name: Tablette
+    screen: switch.entree_tablette_ecran   # facultatif : écran Fully allumé avant de sonner (détecté seul si le nom contient « tablette » et « ecran »)
+  auto_answer: false      # true : la tablette décroche toute seule (interphone)
+  external: false         # true : la visio s'ouvre dans une fenêtre à part au lieu d'être intégrée
+```
 
 ## Tablette (Fully Kiosk)
 

@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.4';
+const EM_VERSION = '0.9.5';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -39,7 +39,8 @@ const EM_ICONS = {
   back: '<path d="M9 6h11v12H9l-6-6 6-6z"></path><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"></path>',
   gear: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2.2"></circle><circle cx="10" cy="17" r="2.2"></circle>',
   garage: '<path d="M3 10.5L12 4l9 6.5V20H3z"></path><path d="M7 20v-7.5h10V20M7 15h10M7 17.5h10"></path>',
-  hangup: '<path d="M3 15c5-4.5 13-4.5 18 0l-2.5 2.5-3.5-1.5v-2.5c-2-.7-4-.7-6 0V16l-3.5 1.5z"></path>'
+  hangup: '<path d="M3 15c5-4.5 13-4.5 18 0l-2.5 2.5-3.5-1.5v-2.5c-2-.7-4-.7-6 0V16l-3.5 1.5z"></path>',
+  tablet: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"></rect><path d="M11 16.5h2"></path>'
 };
 
 function emIcon(name, size, stroke, sw) {
@@ -399,13 +400,60 @@ class EcranMuralCard extends HTMLElement {
     if (!s || s.state === this._lastSignal) return;
     const firstSeen = this._lastSignal === undefined;
     this._lastSignal = s.state;
-    if (firstSeen) return;
+    if (firstSeen || s.state === this._sentSignal) return;   // pas ses propres signaux
     const [type, ts, ...rest] = String(s.state).split('|');
     if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 90) return;
     const texte = rest.join('|');
     if (type === 'sonnette' && this._config.doorbell_camera) this._doorbell(/^https:\/\//.test(texte) ? texte : '');
     else if (type === 'visage') this._showVisitor(texte);
-    else if (type === 'decroche') { this._ringing = false; clearTimeout(this._ringTimer); if (this.$ && this.$.callText && !this.$.callOv.hidden) this.$.callText.textContent = 'En ligne'; }
+    else if (type === 'decroche') { this._ringing = false; clearTimeout(this._ringTimer); clearTimeout(this._noAnswerT); if (this.$ && this.$.callText && !this.$.callOv.hidden) this.$.callText.textContent = 'En ligne'; }
+    // Appel du téléphone vers la tablette : « appel|horodatage|salle|nom de l'appelant ».
+    else if (type === 'appel') { const [room, ...who] = texte.split('|'); if (this._isTablet() && room) this._incomingCall(room, who.join('|')); }
+    else if (type === 'refuse' || type === 'raccroche') this._remoteHangup(type, texte);
+  }
+
+  /* La tablette murale : utilisateur Home Assistant dont le nom contient « tablette » (réglable). */
+  _isTablet() {
+    const h = this._hass, call = (this._config && this._config.call) || {};
+    const re = new RegExp(call.tablet_user || 'tablette', 'i');
+    return !!(h && h.user && re.test(h.user.name || ''));
+  }
+
+  _slug(n) { return String(n || 'invite').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase() || 'invite'; }
+
+  /* « Julien Hautin » est Julien, mais pas Julie : on compare des mots entiers. */
+  _samePerson(userName, targetName) {
+    const t = this._slug(targetName);
+    return this._slug(userName) === t || String(userName || '').split(/[\s._-]+/).some((w) => w && this._slug(w) === t);
+  }
+
+  /* Destinataires iPhone, sans le téléphone de la personne qui appelle. */
+  _callList() {
+    const call = this._config.call || {}, h = this._hass;
+    return (call.targets || []).filter((t) => {
+      if (!h || !h.user || this._isTablet()) return true;
+      return !this._samePerson(h.user.name, t.user || t.name);
+    });
+  }
+
+  /* Bouton « Tablette » : depuis un autre appareil que la tablette, si l'entité de signal existe. */
+  _tabletTarget() {
+    const call = this._config.call || {};
+    if (!this._config.call || call.tablet === false || this._isTablet()) return null;
+    const ent = this._config.signal_entity || 'input_text.ecran_mural_signal';
+    if (!this._hass || !this._hass.states[ent]) return null;
+    const t = typeof call.tablet === 'object' ? call.tablet : {};
+    // Écran de la tablette (intégration Fully Kiosk) : réglable, sinon cherché d'après son nom.
+    const screen = t.screen || Object.keys(this._hass.states).find((e) => /^switch\.[a-z0-9_]*tablette[a-z0-9_]*_(ecran|screen)$/.test(e)) || null;
+    return { name: t.name || 'Tablette', sub: t.sub || 'Écran mural', color: t.color || '#6FCF97', screen };
+  }
+
+  _signal(type, texte) {
+    const ent = this._config.signal_entity || 'input_text.ecran_mural_signal';
+    if (!this._hass || !this._hass.states[ent]) return Promise.resolve(false);
+    const value = `${type}|${Math.floor(Date.now() / 1000)}|${texte || ''}`.slice(0, 255);
+    this._sentSignal = value;
+    return this._call('input_text', 'set_value', { entity_id: ent, value });
   }
 
   _watched() {
@@ -554,11 +602,17 @@ class EcranMuralCard extends HTMLElement {
 
     const dots = Array.from({ length: c.code_length }, (_, i) => `<span class="pin-dot" data-ref="dot${i}"></span>`).join('');
 
-    const callTargets = ((c.call && c.call.targets) || []).map((t, i) => `<button class="call-target press" data-act="calltarget" data-i="${i}">
+    const allTargets = (c.call && c.call.targets) || [];
+    const shown = this._callList();
+    const tab = this._tabletTarget();
+    const callTargets = allTargets.map((t, i) => shown.includes(t) ? `<button class="call-target press" data-act="calltarget" data-i="${i}">
         <span class="avatars"><span class="avatar" style="background:${t.color || '#F2B544'};box-shadow:0 0 30px -8px ${t.color || '#F2B544'}">${emEsc(t.initial || (t.name || '?')[0])}</span></span>
         <span><b>${emEsc(t.name)}</b><span>${emEsc(t.sub || 'iPhone')}</span></span>
-      </button>`).join('') + (((c.call && c.call.targets) || []).length > 1 ? `<button class="call-target press" data-act="calltarget" data-i="all">
-        <span class="avatars">${c.call.targets.map((t, j) => `<span class="avatar" style="background:${t.color || '#F2B544'};margin-left:${j ? '-18px' : '0'}">${emEsc(t.initial || t.name[0])}</span>`).join('')}</span>
+      </button>` : '').join('') + (tab ? `<button class="call-target press" data-act="calltarget" data-i="tablet">
+        <span class="avatars"><span class="avatar avatar-ico" style="background:${tab.color};box-shadow:0 0 30px -8px ${tab.color}">${emIcon('tablet', 26, '#0B0C0E', 2)}</span></span>
+        <span><b>${emEsc(tab.name)}</b><span>${emEsc(tab.sub)}</span></span>
+      </button>` : '') + (shown.length > 1 ? `<button class="call-target press" data-act="calltarget" data-i="all">
+        <span class="avatars">${shown.map((t, j) => `<span class="avatar" style="background:${t.color || '#F2B544'};margin-left:${j ? '-18px' : '0'}">${emEsc(t.initial || t.name[0])}</span>`).join('')}</span>
         <span><b>Tout le monde</b><span>Le premier qui répond</span></span>
       </button>` : '');
 
@@ -776,8 +830,18 @@ class EcranMuralCard extends HTMLElement {
       <div data-ref="callPick">
         <p class="eyebrow">Appel visio</p>
         <h2 class="big">Qui appeler ?</h2>
-        <p class="muted lg">Ça sonne sur l’iPhone, il suffit de répondre.</p>
+        <p class="muted lg">${tab ? 'Ça sonne sur l’iPhone ou la tablette, il suffit de répondre.' : 'Ça sonne sur l’iPhone, il suffit de répondre.'}</p>
         <div class="call-grid">${callTargets}</div>
+      </div>
+      <div class="call-in" data-ref="callIn" hidden>
+        <p class="eyebrow">Appel entrant</p>
+        <span class="avatar call-in-av" data-ref="callInAv"></span>
+        <h2 class="big" data-ref="callInName"></h2>
+        <p class="muted lg">vous appelle en visio</p>
+        <div class="call-in-btns">
+          <button class="pill pill-red press" data-act="declinein">${emIcon('hangup', 22, 'currentColor', 1.8)}Refuser</button>
+          <button class="pill pill-green press" data-act="answerin">${emIcon('video', 22, 'currentColor', 1.8)}Décrocher</button>
+        </div>
       </div>
       <div class="call-live" data-ref="callLive" hidden>
         <div class="call-frame" data-ref="callFrame"></div>
@@ -1615,6 +1679,8 @@ class EcranMuralCard extends HTMLElement {
       case 'call': this._openCall(); break;
       case 'calltarget': this._startCall(i); break;
       case 'hangup': this._hangup(); break;
+      case 'answerin': this._answerIncoming(); break;
+      case 'declinein': this._declineIncoming(); break;
       case 'day': this._openDay(); break;
       case 'closeday': this._closeDay(); break;
       case 'settings': this.$.setOv.hidden = false; break;
@@ -2195,14 +2261,151 @@ class EcranMuralCard extends HTMLElement {
   /* Visio */
   _openCall() {
     this.$.callPick.hidden = false;
+    this.$.callIn.hidden = true;
     this.$.callLive.hidden = true;
     this.$.callOv.classList.remove('incall');
     this.$.callOv.hidden = false;
   }
 
-  async _startCall(which) {
+  /* Identifiant de salle unique à chaque appel (un ancien onglet resté ouvert ne bloque pas le suivant). */
+  _newRoom() {
     const call = this._config.call || {};
-    const targets = which === 'all' ? (call.targets || []) : [(call.targets || [])[Number(which)]].filter(Boolean);
+    const callId = Date.now().toString(36).slice(-5);
+    return ((String(call.room || '').match(/[?&]room=([^&#]+)/) || [])[1] || 'maison').replace(/[^A-Za-z0-9_]/g, '_') + '_' + callId;
+  }
+
+  /* Lien d'un des deux bouts d'un appel en tête-à-tête : on envoie « me », on reçoit « peer ». */
+  _peerLink(roomId, me, peer, label, phone) {
+    const call = this._config.call || {};
+    if (!/vdo\.ninja/.test(call.room || '')) {
+      return `${call.room}#config.prejoinConfig.enabled=false&config.prejoinPageEnabled=false&config.disableDeepLinking=true&config.startWithAudioMuted=false&config.startWithVideoMuted=false&userInfo.displayName=${encodeURIComponent(JSON.stringify(label))}`;
+    }
+    return `https://vdo.ninja/?push=${roomId}_${me}&view=${roomId}_${peer}&webcam&autostart&nopreview&facingmode=user`
+      + (phone ? '&quality=1&fps=30' : '&audiodevice=1&videodevice=1&quality=2&fps=15') + `&label=${encodeURIComponent(label)}`;
+  }
+
+  _showCallFrame(url, text) {
+    const call = this._config.call || {};
+    this.$.callPick.hidden = true;
+    this.$.callIn.hidden = true;
+    this.$.callLive.hidden = false;
+    this.$.callOv.classList.add('incall');
+    this.$.callOv.hidden = false;
+    this.$.callText.textContent = text;
+    if (window.isSecureContext && !call.external) {
+      this.$.callFrame.innerHTML = `<iframe src="${emEsc(url)}" allow="camera *; microphone *; fullscreen; display-capture; autoplay; screen-wake-lock" title="Appel visio"></iframe>`;
+    } else {
+      this.$.callFrame.innerHTML = '<div class="call-ext">La visio s’ouvre dans une fenêtre à part.<br>Revenez ici pour raccrocher.</div>';
+      window.open(url, '_blank');
+    }
+  }
+
+  /* Téléphone → tablette : la tablette reçoit le signal, sonne et affiche « Décrocher / Refuser ». */
+  async _callTablet() {
+    const call = this._config.call || {};
+    const tab = this._tabletTarget();
+    if (!call.room) { this._toast('Aucune salle de visio configurée (call.room)'); return; }
+    if (!tab) { this._toast('Tablette injoignable (entité de signal absente)'); return; }
+    const me = (this._hass.user && this._hass.user.name) || 'Invité';
+    const roomId = this._newRoom();
+    this._peerRoom = roomId;
+    this._callTargets = [];
+    // Écran de la tablette éteint par Fully Kiosk : on le rallume avant de sonner.
+    if (tab.screen) this._call('homeassistant', 'turn_on', { entity_id: tab.screen });
+    const ok = await this._signal('appel', `${roomId}|${me}`);
+    if (!ok) { this._peerRoom = null; return; }
+    this._ringing = true;
+    this._showCallFrame(this._peerLink(roomId, this._slug(me), 'maison', me, true), `Ça sonne sur la ${tab.name.toLowerCase()}`);
+    clearTimeout(this._noAnswerT);
+    this._noAnswerT = setTimeout(() => {
+      if (!this._ringing || this._peerRoom !== roomId) return;
+      this._toast(`La ${tab.name.toLowerCase()} ne répond pas`);
+      this._hangup();
+    }, (Number(call.ring_seconds) || 45) * 1000);
+  }
+
+  /* Tablette : appel entrant depuis un téléphone. */
+  _incomingCall(roomId, who) {
+    if (!this.$ || this._peerRoom === roomId) return;
+    if (this._incoming || this.$.callOv.classList.contains('incall')) { this._signal('refuse', roomId); return; }   // déjà en ligne
+    if (this._state.cam != null) this._closeCam();
+    const call = this._config.call || {};
+    const name = who || 'Quelqu’un';
+    this._incoming = { roomId, name };
+    this._wake();
+    try { if (window.fully && window.fully.turnScreenOn) window.fully.turnScreenOn(); } catch (e) { /* noop */ }
+    const t = (call.targets || []).find((x) => this._samePerson(name, x.user || x.name));
+    const color = (t && t.color) || '#F2B544';
+    this.$.callInAv.textContent = (t && t.initial) || name[0];
+    this.$.callInAv.style.background = color;
+    this.$.callInAv.style.boxShadow = `0 0 60px -10px ${color}`;
+    this.$.callInName.textContent = name;
+    this.$.callPick.hidden = true;
+    this.$.callLive.hidden = true;
+    this.$.callIn.hidden = false;
+    this.$.callOv.classList.remove('incall');
+    this.$.callOv.hidden = false;
+    if (call.auto_answer) { this._answerIncoming(); return; }
+    this._ringIncoming();
+    clearTimeout(this._noAnswerT);
+    this._noAnswerT = setTimeout(() => { if (this._incoming && this._incoming.roomId === roomId) this._declineIncoming(); }, (Number(call.ring_seconds) || 45) * 1000);
+  }
+
+  _ringIncoming() {
+    clearTimeout(this._inRingT);
+    if (this._config.sounds === false) return;
+    const loop = () => {
+      if (!this._incoming || !this.$ || this.$.callIn.hidden) return;
+      if (this._classicSounds()) {
+        this._tone([659.25, 783.99, 659.25, 783.99], 0.18, 0.06, 'sine', 0.25);
+        this._inRingT = setTimeout(loop, 2500);
+      } else {
+        this._snd().play('ring');
+        this._inRingT = setTimeout(loop, 4000);
+      }
+    };
+    loop();
+  }
+
+  _answerIncoming() {
+    const inc = this._incoming;
+    if (!inc) return;
+    this._incoming = null;
+    clearTimeout(this._inRingT); clearTimeout(this._noAnswerT);
+    this._peerRoom = inc.roomId;
+    this._callTargets = [];
+    this._signal('decroche', inc.roomId);
+    this._showCallFrame(this._peerLink(inc.roomId, 'maison', this._slug(inc.name), (this._config.call || {}).name || 'Maison', false), `En ligne avec ${inc.name}`);
+  }
+
+  _declineIncoming() {
+    const inc = this._incoming;
+    this._incoming = null;
+    clearTimeout(this._inRingT); clearTimeout(this._noAnswerT);
+    if (inc) this._signal('refuse', inc.roomId);
+    this.$.callIn.hidden = true;
+    this.$.callOv.hidden = true;
+  }
+
+  /* L'autre bout a refusé ou raccroché. */
+  _remoteHangup(type, roomId) {
+    if (this._incoming && this._incoming.roomId === roomId) {
+      this._incoming = null;
+      clearTimeout(this._inRingT); clearTimeout(this._noAnswerT);
+      this.$.callIn.hidden = true;
+      this.$.callOv.hidden = true;
+      return;
+    }
+    if (!roomId || this._peerRoom !== roomId) return;
+    this._peerRoom = null;   // pas de signal en retour
+    if (type === 'refuse') this._toast('Appel refusé');
+    this._hangup();
+  }
+
+  async _startCall(which) {
+    if (which === 'tablet') { this._callTablet(); return; }
+    const call = this._config.call || {};
+    const targets = which === 'all' ? this._callList() : [(call.targets || [])[Number(which)]].filter(Boolean);
     if (!call.room) { this._toast('Aucune salle de visio configurée (call.room)'); return; }
     // Liens Jitsi : pas d'écran « Entrez votre nom », pas de renvoi vers l'appli, nom affiché pré-rempli.
     // VDO.Ninja : salle sans compte, s'intègre dans l'écran, démarre caméra + micro sans clic.
@@ -2287,6 +2490,9 @@ class EcranMuralCard extends HTMLElement {
   async _hangup() {
     this._ringing = false;
     clearTimeout(this._ringTimer);
+    clearTimeout(this._noAnswerT);
+    if (this._incoming) { this._declineIncoming(); return; }
+    if (this._peerRoom) { this._signal('raccroche', this._peerRoom); this._peerRoom = null; }
     // Raccrocher proprement : on demande d'abord à VDO.Ninja de fermer la connexion et de couper
     // caméra et micro (API iframe « close »), puis on retire l'iframe. Sans ça, Android garde la caméra.
     const frame = this.$.callFrame.querySelector('iframe');
@@ -2864,6 +3070,13 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .call-frame{flex:1;border-radius:24px;overflow:hidden;background:#000}
 .call-ext{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;line-height:1.5;color:#A3A6AD}
 .call-frame iframe{width:100%;height:100%;border:0}
+.avatar-ico{display:inline-flex;align-items:center;justify-content:center}
+.callbox > .call-in{align-items:center;justify-content:center;text-align:center;gap:14px}
+.call-in .avatar.call-in-av{width:120px;height:120px;font-size:52px;margin:18px 0 6px;animation:em-callpulse 1.6s ease-in-out infinite}
+@keyframes em-callpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.call-in-btns{display:flex;gap:24px;margin-top:28px}
+.callbox .call-in-btns .pill{height:72px;padding:0 40px;font-size:20px}
+.pill-green{border:0;background:#2FA866;color:#FFFFFF;box-shadow:0 0 40px -10px #2FA866}
 .counting [data-ref="alarmAction"]{font-size:44px;font-weight:300;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
 /* ---------- Ma journée ---------- */
 .time-btn{cursor:pointer}
