@@ -1,6 +1,6 @@
 # Écran mural
 
-Carte Home Assistant plein écran pour une tablette murale : alarme Alarmo avec pavé de code, caméras, scènes, volets, thermostat, météo 24 h, EDF Tempo, consommations en euros, appel visio et écran de veille.
+Carte Home Assistant plein écran pour une tablette murale : alarme Alarmo avec pavé de code, caméras, scènes, volets, thermostat, météo 24 h, EDF Tempo, consommations en euros, appel visio, annonces sur le Google Home et écran de veille.
 
 Une seule carte, en JavaScript pur (aucune dépendance). Elle se met à l'échelle d'elle-même pour tenir sur n'importe quel écran (format 16/10 conseillé).
 
@@ -62,6 +62,21 @@ call:
     screen: switch.entree_tablette_ecran   # facultatif : écran Fully allumé avant de sonner (détecté seul si le nom contient « tablette » et « ecran »)
   auto_answer: false      # true : la tablette décroche toute seule (interphone)
   external: false         # true : la visio s'ouvre dans une fenêtre à part au lieu d'être intégrée
+```
+
+- **Annonce** : le bouton haut-parleur, à côté de la caméra, ouvre « Que dire ? ». On écrit un message, ou on touche un message tout prêt, et le Google Home le lit à voix haute (`tts.speak`). Sans réglage, la carte prend les enceintes dont le nom contient Google, Home Mini, Nest, Mini ou Enceinte, et la voix Home Assistant Cloud (sinon Google Traduction). Sans enceinte trouvée, le bouton n'apparaît pas. Options :
+
+```yaml
+announce:                 # ou « announce: false » pour masquer le bouton
+  media_player:           # une ou plusieurs enceintes ; avec plusieurs, on choisit au moment d'envoyer
+    - media_player.home_mini_salon
+    - { entity: media_player.nest_cuisine, name: Cuisine }
+  tts: tts.home_assistant_cloud   # voix utilisée (ou « service: tts.google_translate_say » pour l'ancien service)
+  language: fr-FR         # facultatif
+  voice: DeniseNeural     # facultatif (voix Home Assistant Cloud)
+  volume: 0.6             # facultatif : volume réglé juste avant le message
+  prefix: "Message de la tablette :"   # facultatif
+  messages: [À table !, On part dans cinq minutes, Le repas est prêt]
 ```
 
 ## Tablette (Fully Kiosk)

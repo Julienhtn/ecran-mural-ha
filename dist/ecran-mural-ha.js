@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.5';
+const EM_VERSION = '0.9.6';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -40,6 +40,7 @@ const EM_ICONS = {
   gear: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2.2"></circle><circle cx="10" cy="17" r="2.2"></circle>',
   garage: '<path d="M3 10.5L12 4l9 6.5V20H3z"></path><path d="M7 20v-7.5h10V20M7 15h10M7 17.5h10"></path>',
   hangup: '<path d="M3 15c5-4.5 13-4.5 18 0l-2.5 2.5-3.5-1.5v-2.5c-2-.7-4-.7-6 0V16l-3.5 1.5z"></path>',
+  speaker: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"></path><path d="M15.5 9a4 4 0 0 1 0 6M18.2 6.3a7.8 7.8 0 0 1 0 11.4"></path>',
   tablet: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"></rect><path d="M11 16.5h2"></path>'
 };
 
@@ -363,6 +364,7 @@ const EM_DEFAULT_CONFIG = {
   tempo: null,
   energy: [],
   call: null,
+  announce: null,
   theme: 'nuit',
   sound_theme: 'lounge'
 };
@@ -602,6 +604,23 @@ class EcranMuralCard extends HTMLElement {
 
     const dots = Array.from({ length: c.code_length }, (_, i) => `<span class="pin-dot" data-ref="dot${i}"></span>`).join('');
 
+    const ann = this._annConf();
+    this._annSel = ann ? ann.speakers.map((sp) => sp.entity) : [];
+    const annHTML = ann ? `
+  <div class="overlay" data-ref="annOv" hidden>
+    <div class="dialog annbox" role="dialog" aria-modal="true" aria-label="Annonce">
+      <button class="xbtn press" data-act="closeann" aria-label="Fermer">${emIcon('close', 20, 'currentColor', 2)}</button>
+      <p class="eyebrow">Annonce</p>
+      <h2 class="big">Que dire ?</h2>
+      <p class="muted lg">${ann.speakers.length > 1 ? 'Lu à voix haute sur :' : `Lu à voix haute sur ${emEsc(ann.speakers[0].name)}.`}</p>
+      ${ann.speakers.length > 1 ? `<div class="ann-sp">${ann.speakers.map((sp, i) => `<button class="ann-chip on press" data-act="annsp" data-i="${i}" aria-pressed="true">${emIcon('speaker', 16)}${emEsc(sp.name)}</button>`).join('')}</div>` : ''}
+      <div class="ann-row">
+        <textarea class="ann-text" data-ref="annText" rows="2" maxlength="300" placeholder="Écrivez le message…" enterkeyhint="send"></textarea>
+        <button class="pill pill-blue press" data-act="annsend">${emIcon('speaker', 22, 'currentColor', 1.8)}Diffuser</button>
+      </div>
+      ${ann.messages.length ? `<div class="ann-msgs">${ann.messages.map((m, i) => `<button class="ann-chip press" data-act="annmsg" data-i="${i}">${emEsc(m)}</button>`).join('')}</div>` : ''}
+    </div>
+  </div>` : '';
     const allTargets = (c.call && c.call.targets) || [];
     const shown = this._callList();
     const tab = this._tabletTarget();
@@ -632,6 +651,7 @@ class EcranMuralCard extends HTMLElement {
           <p class="muted" data-ref="date"></p>
           <div class="clock-btns">
             <button class="sq press" data-act="sleep" aria-label="Mettre en veille">${emIcon('moon', 19)}</button>
+            ${ann ? `<button class="sq sq-blue press" data-act="announce" aria-label="Annonce sur le haut-parleur">${emIcon('speaker', 20)}</button>` : ''}
             ${c.call ? `<button class="sq sq-green press" data-act="call" aria-label="Appel visio">${emIcon('video', 20)}</button>` : ''}
           </div>
         </div>
@@ -887,6 +907,7 @@ class EcranMuralCard extends HTMLElement {
     </div>
   </div>
 
+${annHTML}
   <div class="toast" data-ref="toast" hidden></div>
  </div>
 </div>`;
@@ -1680,6 +1701,11 @@ class EcranMuralCard extends HTMLElement {
       case 'calltarget': this._startCall(i); break;
       case 'hangup': this._hangup(); break;
       case 'answerin': this._answerIncoming(); break;
+      case 'announce': this._openAnn(); break;
+      case 'closeann': this.$.annOv.hidden = true; break;
+      case 'annsp': this._toggleAnnSpeaker(Number(i), el); break;
+      case 'annmsg': this._announce(this._annConf().messages[Number(i)]); break;
+      case 'annsend': this._announce(this.$.annText.value); break;
       case 'declinein': this._declineIncoming(); break;
       case 'day': this._openDay(); break;
       case 'closeday': this._closeDay(); break;
@@ -2258,6 +2284,78 @@ class EcranMuralCard extends HTMLElement {
     this.$.camOv.hidden = true;
   }
 
+  /* Annonce : message écrit lu à voix haute par le Google Home (synthèse vocale de Home Assistant). */
+  _annConf() {
+    const a = this._config.announce;
+    const h = this._hass;
+    if (a === false || !h) return null;
+    const o = a && typeof a === 'object' ? a : {};
+    const nameOf = (e) => { const st = h.states[e]; return (st && st.attributes.friendly_name) || e.split('.')[1].replace(/_/g, ' '); };
+    let list = o.media_player || o.speakers;
+    if (!list) {
+      // Sans réglage : enceintes Google trouvées d'après leur nom (Home Mini, Nest Mini, Nest Audio, Google Home…).
+      list = Object.keys(h.states).filter((e) => e.startsWith('media_player.')
+        && /google|home_?mini|nest|mini|enceinte/i.test(e + ' ' + (h.states[e].attributes.friendly_name || '')));
+    }
+    const speakers = (Array.isArray(list) ? list : [list]).filter(Boolean)
+      .map((x) => (typeof x === 'string' ? { entity: x, name: nameOf(x) } : { entity: x.entity, name: x.name || nameOf(x.entity) }))
+      .filter((sp) => sp.entity && h.states[sp.entity]);
+    const ttsList = Object.keys(h.states).filter((e) => e.startsWith('tts.'));
+    const tts = o.tts || ttsList.find((e) => /home_assistant_cloud|cloud/.test(e)) || ttsList.find((e) => /google/.test(e)) || ttsList[0] || null;
+    if (!speakers.length || (!tts && !o.service)) return null;
+    const messages = Array.isArray(o.messages) ? o.messages : ['À table !', 'On part dans cinq minutes', 'Le repas est prêt', 'Venez voir s’il vous plaît'];
+    return { speakers, tts, service: o.service || null, language: o.language || null, voice: o.voice || null, volume: o.volume, prefix: o.prefix || '', messages };
+  }
+
+  _openAnn() {
+    this.$.annOv.hidden = false;
+    this._last = Date.now();
+    if (!this._isMobile()) setTimeout(() => { try { this.$.annText.focus(); } catch (e) { /* noop */ } }, 350);
+    if (!this._annKeys) {
+      this._annKeys = true;
+      this.$.annText.addEventListener('keydown', (e) => {
+        this._last = Date.now();
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this._announce(this.$.annText.value); }
+      });
+    }
+  }
+
+  _toggleAnnSpeaker(i, el) {
+    const sp = this._annConf().speakers[i];
+    if (!sp) return;
+    const on = this._annSel.includes(sp.entity);
+    if (on && this._annSel.length === 1) return;   // au moins une enceinte
+    this._annSel = on ? this._annSel.filter((e) => e !== sp.entity) : [...this._annSel, sp.entity];
+    el.classList.toggle('on', !on);
+    el.setAttribute('aria-pressed', String(!on));
+  }
+
+  async _announce(text) {
+    const a = this._annConf();
+    const msg = String(text || '').trim();
+    if (!a) return;
+    if (!msg) { this._toast('Écrivez d’abord un message'); return; }
+    const targets = a.speakers.map((sp) => sp.entity).filter((e) => this._annSel.includes(e));
+    if (!targets.length) return;
+    const message = a.prefix ? `${a.prefix} ${msg}` : msg;
+    if (a.volume != null && a.volume !== '') await this._call('media_player', 'volume_set', { entity_id: targets, volume_level: Number(a.volume) });
+    let ok;
+    if (a.service) {
+      // Ancien service (ex. tts.google_translate_say).
+      const [d, s] = a.service.split('.');
+      ok = await this._call(d, s, Object.assign({ entity_id: targets, message }, a.language ? { language: a.language } : {}));
+    } else {
+      ok = await this._call('tts', 'speak', Object.assign({ entity_id: a.tts, media_player_entity_id: targets, message, cache: true },
+        a.language ? { language: a.language } : {}, a.voice ? { options: { voice: a.voice } } : {}));
+    }
+    if (!ok) return;
+    this._chime('tap');
+    this.$.annText.value = '';
+    this.$.annOv.hidden = true;
+    const names = a.speakers.filter((sp) => targets.includes(sp.entity)).map((sp) => sp.name);
+    this._toast(`Annonce diffusée sur ${names.join(', ')}`);
+  }
+
   /* Visio */
   _openCall() {
     this.$.callPick.hidden = false;
@@ -2520,7 +2618,7 @@ class EcranMuralCard extends HTMLElement {
   _checkIdle() {
     const timeout = Number(this._config && this._config.idle_timeout) || 0;
     if (!timeout || !this.$ || this._state.idle || this._isMobile()) return;
-    if (this._state.pad || this._state.cam != null || !this.$.callOv.hidden) return;
+    if (this._state.pad || this._state.cam != null || !this.$.callOv.hidden || (this.$.annOv && !this.$.annOv.hidden)) return;
     const a = this._alarmInfo();
     if (a.state === 'pending' || a.state === 'triggered') return;
     if (Date.now() - this._last > timeout * 1000) this._sleep();
@@ -3077,6 +3175,22 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .call-in-btns{display:flex;gap:24px;margin-top:28px}
 .callbox .call-in-btns .pill{height:72px;padding:0 40px;font-size:20px}
 .pill-green{border:0;background:#2FA866;color:#FFFFFF;box-shadow:0 0 40px -10px #2FA866}
+.pill-blue{border:0;background:#3B7BF2;color:#FFFFFF;box-shadow:0 0 40px -10px #3B7BF2}
+.sq-blue{border-color:rgba(110,160,255,0.35);background:rgba(110,160,255,0.10);color:#8DB2FF}
+.annbox{width:880px;height:auto;padding:48px;display:flex;flex-direction:column;gap:10px;align-self:flex-start;margin-top:60px}
+.ann-row{display:flex;gap:14px;align-items:stretch;margin-top:18px}
+.ann-text{flex:1;min-width:0;resize:none;border-radius:22px;padding:16px 20px;font:inherit;font-size:22px;line-height:1.35;color:inherit;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);outline:none}
+.ann-text:focus{border-color:#8DB2FF;box-shadow:0 0 0 3px rgba(110,160,255,0.18)}
+.ann-text::placeholder{color:#7C808A}
+.annbox .ann-row .pill{height:auto;min-height:64px;padding:0 30px;font-size:18px}
+.ann-sp,.ann-msgs{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.ann-msgs{margin-top:20px}
+.ann-chip{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;font-size:17px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#C9CBD0}
+.ann-sp .ann-chip{opacity:.55}
+.ann-sp .ann-chip.on{opacity:1;border-color:rgba(110,160,255,0.5);background:rgba(110,160,255,0.14);color:#CFE0FF}
+.mobile .annbox{margin-top:0;align-self:center}
+.mobile .ann-row{flex-direction:column}
+.mobile .ann-text{font-size:18px}
 .counting [data-ref="alarmAction"]{font-size:44px;font-weight:300;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
 /* ---------- Ma journée ---------- */
 .time-btn{cursor:pointer}
@@ -3440,6 +3554,8 @@ const EM_ED_CSS = `
 .ed .time .odo-c{opacity:1;margin:0 -0.02em}
 .ed .clock .sq{background:rgba(17,19,26,0.08);border-color:transparent;color:var(--ed-ink)}
 .ed .clock .sq-green{background:#1E7A4C;color:#FFFFFF}
+.ed .clock .sq-blue{background:#2F2DB8;color:#FFFFFF}
+.ed .ann-text,.ed .ann-chip{background:var(--ed-card2);border-color:transparent}
 .ed .outdoor{border-top:1.5px solid rgba(17,19,26,0.14)}
 .ed .outdoor > svg{stroke:#C2551F}
 .ed .outdoor-t{font-family:var(--mono);font-weight:500;font-size:19px;letter-spacing:-0.02em}
