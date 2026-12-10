@@ -3332,11 +3332,11 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .tt-pill{position:relative;display:flex;align-items:stretch;border-radius:20px;overflow:hidden;background:rgba(255,255,255,0.05);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 12px 26px -16px rgba(0,0,0,0.85);transform:perspective(420px) rotateY(0deg);transition:transform .55s cubic-bezier(.34,1.56,.64,1),border-color .4s ease}
 .tt-pill.tilt-up{transform:perspective(420px) rotateY(-9deg);border-color:rgba(242,181,68,0.45)}
 .tt-pill.tilt-dn{transform:perspective(420px) rotateY(9deg);border-color:rgba(127,176,255,0.45)}
-.tt-btn{flex:0 0 auto;width:40px;border:0;margin:0;padding:0;background:transparent;color:#C9CBD0;display:flex;align-items:center;justify-content:center;transition:background .4s ease,color .3s ease}
+.tt-btn{flex:0 0 auto;width:36px;border:0;margin:0;padding:0;background:transparent;color:#C9CBD0;display:flex;align-items:center;justify-content:center;transition:background .4s ease,color .3s ease}
 .tt-btn:disabled{opacity:.35}
 .tt-btn.cv-on-up svg{animation:nudgeUp .6s ease-in-out 3}.tt-btn.cv-on-down svg{animation:nudgeDown .6s ease-in-out 3}
-.tt-sep{width:1px;margin:12px 0;background:rgba(255,255,255,0.10)}
-.tt-pill .ttemp-v{flex:1;display:flex;align-items:center;justify-content:center;min-width:0}
+.tt-sep{width:1px;margin:14px 0;background:rgba(255,255,255,0.10)}
+.tt-pill .ttemp-v{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;font-size:20px;padding:0 4px}
 .ed .tt-pill{background:var(--ed-card2);border:0;box-shadow:none;border-radius:16px}
 .ed .tt-btn{color:var(--ed-text)}
 .tbtn2.busy{opacity:.7;pointer-events:none}.tbtn2.busy svg{animation:m3pulse 1s ease-in-out infinite}
@@ -3378,7 +3378,7 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
   .tesla-pct{font-size:38px}
   .tesla{gap:8px}
   .tbtn{height:50px;gap:2px;font-size:12px}.tbtn svg{width:18px;height:18px}.tbtn2{height:44px}
-  .tt-btn{width:32px}.ttemp-v{font-size:20px}
+  .tt-btn{width:30px}.tt-pill .ttemp-v{font-size:18px}
   .tbtn2 small{display:none}
 }
 @container tesla (max-height:250px){
