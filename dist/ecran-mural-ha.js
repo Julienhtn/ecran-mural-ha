@@ -3362,16 +3362,17 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
   .tbtn{height:56px}.tbtn2{height:48px}
 }
 @container tesla (max-height:330px){
-  .car{display:none}
-  .tesla-top{grid-template-columns:minmax(0,1fr) auto}
-  .tesla-top>div{grid-row:auto}
-  .tesla-top>.tcable{grid-column:2;grid-row:1;align-self:start}
   .tesla-pct{font-size:38px}
+  .tesla{gap:8px}
   .tbtn{height:50px;gap:2px;font-size:12px}.tbtn svg{width:18px;height:18px}.tbtn2{height:44px}
   .tround{width:34px;height:34px}.ttemp-v{font-size:20px}.ttemp{padding:0 6px}
   .tbtn2 small{display:none}
 }
 @container tesla (max-height:250px){
+  .car{display:none}
+  .tesla-top{grid-template-columns:minmax(0,1fr) auto}
+  .tesla-top>div{grid-row:auto}
+  .tesla-top>.tcable{grid-column:2;grid-row:1;align-self:start}
   .tesla-top .muted{display:none}
   .tbar{display:none}
 }
