@@ -1869,9 +1869,9 @@ ${annHTML}
       <div class="tesla-top">
         <div><p class="eyebrow">${emEsc(t.name || 'Voiture')}</p>
           <p class="tesla-pct">${bat == null ? '–' : Math.round(bat)}<span>%</span>${charging ? `<span class="tesla-chg">${emIcon('bolt', 16)} en charge</span>` : ''}</p>
-          <p class="muted">${!linked ? 'Voiture pas encore connectée' : range == null ? 'autonomie –' : `${Math.round(range)} km d’autonomie`}${inside != null ? ` · ${inside}° à bord` : ''}</p>
-          ${plugged == null ? '' : `<p class="tcable ${plugged ? 'in' : ''}">${emIcon('plug', 15)}${plugged ? 'Câble branché' : 'Câble débranché'}</p>`}</div>
+          <p class="muted">${!linked ? 'Voiture pas encore connectée' : range == null ? 'autonomie –' : `${Math.round(range)} km d’autonomie`}${inside != null ? ` · ${inside}° à bord` : ''}</p></div>
         ${this._teslaCar(pct, batCol, charging)}
+        ${plugged == null ? '' : `<p class="tcable ${plugged ? 'in' : ''}">${emIcon('plug', 15)}${plugged ? 'Câble branché' : 'Câble débranché'}</p>`}
       </div>
       <div class="tbar" style="--p:${pct}%;--bc:${batCol}"><i></i>${[20, 40, 60, 80].map((x) => `<b style="left:${x}%"></b>`).join('')}</div>
       <div class="tesla-ctl">
@@ -3341,11 +3341,17 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .day-right{padding-top:54px}
 .route{min-height:170px}
 .route-line{inset:12px 12px auto auto;width:96px;height:40px;opacity:.9}
-.tesla-top{display:flex;flex-direction:column;align-items:stretch;text-align:left;flex:1;min-height:0}
-.car{display:block;flex:1 1 auto;min-height:56px;max-height:170px;width:100%;height:100%;margin:2px 0 -4px}
-.tesla{gap:10px;overflow:hidden}
-.tbtn{height:62px;gap:4px}
-.tbtn2{height:54px}
+.tesla-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:4px 8px;text-align:left}
+.car{display:block;width:100%;height:auto;margin:0 -6px 0 0}
+.tesla{gap:10px;overflow-y:auto;scrollbar-width:none}.tesla::-webkit-scrollbar{display:none}
+.tesla-pct{font-size:46px}
+.tesla-top .muted{margin:2px 0 0}
+.tesla-top>div{grid-row:span 2}
+.tesla-top>.tcable{margin:0;justify-self:center;grid-column:2}
+.tbtn{height:56px;gap:4px;flex-shrink:0}
+.tbtn2{height:50px;flex-shrink:0}
+.tesla-ctl,.tesla-ctl2,.tbar{flex-shrink:0}
+@media (min-height:860px){.tesla-top{grid-template-columns:1fr}.tesla-top>div{grid-row:auto}.tesla-top>.tcable{grid-column:1;justify-self:start}.car{max-width:420px;margin:2px auto -4px}.tesla-pct{font-size:52px}.tbtn{height:70px}.tbtn2{height:58px}}
 .tbar{position:relative;height:10px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden}
 .tbar i{position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--bc) 55%,transparent),var(--bc));box-shadow:0 0 16px var(--bc)}
 .tbar b{position:absolute;top:0;bottom:0;width:2px;background:rgba(11,12,14,0.8)}
