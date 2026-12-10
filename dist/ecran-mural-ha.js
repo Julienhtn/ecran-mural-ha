@@ -3341,17 +3341,35 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .day-right{padding-top:54px}
 .route{min-height:170px}
 .route-line{inset:12px 12px auto auto;width:96px;height:40px;opacity:.9}
-.tesla-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:4px 8px;text-align:left}
-.car{display:block;width:100%;height:auto;margin:0 -6px 0 0}
-.tesla{gap:10px;overflow-y:auto;scrollbar-width:none}.tesla::-webkit-scrollbar{display:none}
-.tesla-pct{font-size:46px}
-.tesla-top .muted{margin:2px 0 0}
-.tesla-top>div{grid-row:span 2}
-.tesla-top>.tcable{margin:0;justify-self:center;grid-column:2}
-.tbtn{height:56px;gap:4px;flex-shrink:0}
-.tbtn2{height:50px;flex-shrink:0}
+.tesla{gap:10px;overflow:hidden;container-type:size;container-name:tesla}
+.tesla-top{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;text-align:left}
+.tesla-top>.tcable{align-self:flex-start;margin:6px 0 0}
+.car{display:block;flex:1 1 0;min-height:0;width:100%;max-height:190px;margin:4px 0 0}
 .tesla-ctl,.tesla-ctl2,.tbar{flex-shrink:0}
-@media (min-height:860px){.tesla-top{grid-template-columns:1fr}.tesla-top>div{grid-row:auto}.tesla-top>.tcable{grid-column:1;justify-self:start}.car{max-width:420px;margin:2px auto -4px}.tesla-pct{font-size:52px}.tbtn{height:70px}.tbtn2{height:58px}}
+.tbtn{height:62px;gap:4px}
+.tbtn2{height:52px}
+@container tesla (max-height:470px){
+  .tesla-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto auto;align-items:center;gap:4px 8px;flex:0 0 auto}
+  .tesla-top>div{grid-row:span 2}
+  .tesla-top>.tcable{grid-column:2;justify-self:center;align-self:center;margin:0}
+  .car{flex:none;height:auto;max-height:none;margin:0 -6px 0 0}
+  .tesla-pct{font-size:44px}
+  .tbtn{height:56px}.tbtn2{height:48px}
+}
+@container tesla (max-height:330px){
+  .car{display:none}
+  .tesla-top{grid-template-columns:minmax(0,1fr) auto}
+  .tesla-top>div{grid-row:auto}
+  .tesla-top>.tcable{grid-column:2;grid-row:1;align-self:start}
+  .tesla-pct{font-size:38px}
+  .tbtn{height:50px;gap:2px;font-size:12px}.tbtn svg{width:18px;height:18px}.tbtn2{height:44px}
+  .tround{width:34px;height:34px}.ttemp-v{font-size:20px}.ttemp{padding:0 6px}
+  .tbtn2 small{display:none}
+}
+@container tesla (max-height:250px){
+  .tesla-top .muted{display:none}
+  .tbar{display:none}
+}
 .tbar{position:relative;height:10px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden}
 .tbar i{position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--bc) 55%,transparent),var(--bc));box-shadow:0 0 16px var(--bc)}
 .tbar b{position:absolute;top:0;bottom:0;width:2px;background:rgba(11,12,14,0.8)}
