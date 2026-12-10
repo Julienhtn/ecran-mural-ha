@@ -1882,46 +1882,47 @@ ${annHTML}
           <button class="tround press" data-act="tesla" data-a="tp" ${this._st(t.climate) ? '' : 'disabled'} aria-label="Plus chaud">${emIcon('plus', 18)}</button></div>
       </div>
       <div class="tesla-ctl2">
-        <button class="tbtn2 press ${locked ? '' : 'warn'} ${busy === 'lock' ? 'busy' : ''}" data-act="tesla" data-a="lock" ${lk ? '' : 'disabled'}>${emIcon(locked ? 'lock' : 'unlock', 22)}<span><b>${!lk ? 'Verrou' : locked ? 'Verrouillée' : 'Déverrouillée'}</b><small>${!lk ? '–' : locked ? 'Toucher pour ouvrir' : 'Toucher pour fermer'}</small></span></button>
+        <button class="tbtn2 press ${locked ? '' : 'warn'} ${busy === 'lock' ? 'busy' : ''}" data-act="tesla" data-a="lock" ${lk ? '' : 'disabled'}>${emIcon(locked ? 'lock' : 'unlock', 22)}<span><b>${!lk ? 'Verrou' : locked ? 'Verrouillée' : 'Déverrouillée'}</b></span></button>
         <button class="tbtn2 press ${charging ? 'chg' : ''} ${busy === 'charge' ? 'busy' : ''}" data-act="tesla" data-a="charge" ${cs && plugged ? '' : 'disabled'}>${emIcon('bolt', 22)}<span><b>${charging ? 'En charge' : 'Charge'}</b><small>${chgLabel}</small></span></button>
       </div>`;
   }
 
   /* Silhouette Model 3 (profil, avant à droite) qui se remplit avec la batterie, effet glow. */
   _teslaCar(pct, col, charging) {
-    const body = 'M22 86C17 84 16 78 17 70C18 62 20 57 26 54L42 49C60 38 90 26 126 24C146 23 164 25 178 31L208 45C232 48 258 53 274 57C282 60 285 66 285 72L284 80C284 84 282 86 278 86L251 86A19 19 0 0 0 213 86L87 86A19 19 0 0 0 49 86Z';
+    const body = 'M24 82C20 79 19 72 19.5 64C20 55 23 47 28 42.5L34 41C42 40.5 48 39.5 52 38.5C74 28 104 20 140 19.5C160 19.5 176 23 190 30C202 37 212 45 222 51C240 54 258 57.5 270 61C279 63.5 284 68 284.5 74C284.5 79 283 83 280 85L275 87L254 87A22 22 0 0 0 210 87L94 87A22 22 0 0 0 50 87L31 87C27 87 25 85 24 82Z';
     const u = 'm3' + Math.random().toString(36).slice(2, 7);
-    const x0 = 16, w = 270, fx = x0 + (pct / 100) * w;
-    const wheel = (cx) => `<g class="m3-wheel"><circle cx="${cx}" cy="84" r="15.5" class="m3-tire"></circle><circle cx="${cx}" cy="84" r="11" fill="url(#${u}rim)" class="m3-rim"></circle><circle cx="${cx}" cy="84" r="7.5" class="m3-rim-ring"></circle><circle cx="${cx}" cy="84" r="2.6" class="m3-hub"></circle></g>`;
-    return `<svg class="car m3 ${charging ? 'charging' : ''}" viewBox="0 0 300 112" style="--cc:${col}" aria-hidden="true">
+    const x0 = 18, w = 268, fx = x0 + (pct / 100) * w;
+    const wheel = (cx) => `<g class="m3-wheel"><circle cx="${cx}" cy="83" r="18.5" class="m3-tire"></circle><circle cx="${cx}" cy="83" r="13.5" fill="url(#${u}rim)" class="m3-rim"></circle>${[0, 72, 144, 216, 288].map((a) => `<path d="M${cx} ${83 - 12}a12 12 0 0 1 6 1.6" transform="rotate(${a} ${cx} 83)" class="m3-slot"></path>`).join('')}<circle cx="${cx}" cy="83" r="7" class="m3-rim-ring"></circle><circle cx="${cx}" cy="83" r="2.4" class="m3-hub"></circle></g>`;
+    return `<svg class="car m3 ${charging ? 'charging' : ''}" viewBox="0 0 300 108" style="--cc:${col}" aria-hidden="true">
       <defs>
         <clipPath id="${u}clip"><path d="${body}"></path></clipPath>
-        <linearGradient id="${u}fill" x1="0" x2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"></stop><stop offset=".75" stop-color="${col}" stop-opacity=".55"></stop><stop offset="1" stop-color="${col}" stop-opacity=".95"></stop></linearGradient>
-        <linearGradient id="${u}sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"></stop><stop offset=".45" stop-color="#fff" stop-opacity=".03"></stop><stop offset="1" stop-color="#000" stop-opacity=".25"></stop></linearGradient>
-        <linearGradient id="${u}glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A3240"></stop><stop offset="1" stop-color="#0B0E13"></stop></linearGradient>
-        <radialGradient id="${u}rim"><stop offset="0" stop-color="#3A3E46"></stop><stop offset="1" stop-color="#15171B"></stop></radialGradient>
+        <linearGradient id="${u}fill" x1="0" x2="1"><stop offset="0" stop-color="${col}" stop-opacity=".2"></stop><stop offset=".75" stop-color="${col}" stop-opacity=".55"></stop><stop offset="1" stop-color="${col}" stop-opacity=".95"></stop></linearGradient>
+        <linearGradient id="${u}sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"></stop><stop offset=".42" stop-color="#fff" stop-opacity=".05"></stop><stop offset=".62" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity=".35"></stop></linearGradient>
+        <linearGradient id="${u}glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#323B4A"></stop><stop offset="1" stop-color="#090B10"></stop></linearGradient>
+        <radialGradient id="${u}rim"><stop offset="0" stop-color="#4A4F58"></stop><stop offset=".8" stop-color="#262A30"></stop><stop offset="1" stop-color="#16181C"></stop></radialGradient>
         <radialGradient id="${u}floor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${col}" stop-opacity=".55"></stop><stop offset="1" stop-color="${col}" stop-opacity="0"></stop></radialGradient>
         <linearGradient id="${u}shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset=".5" stop-color="#fff" stop-opacity=".45"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
         <filter id="${u}glow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="4.5"></feGaussianBlur></filter>
       </defs>
-      <ellipse cx="152" cy="101" rx="${60 + pct * 0.9}" ry="7" fill="url(#${u}floor)" class="m3-floor"></ellipse>
+      <ellipse cx="152" cy="100" rx="${70 + pct * 0.85}" ry="6" fill="url(#${u}floor)" class="m3-floor"></ellipse>
       <path d="${body}" class="m3-halo" filter="url(#${u}glow)"></path>
       <path d="${body}" class="m3-body"></path>
       <g clip-path="url(#${u}clip)">
-        <rect x="0" y="0" width="${fx}" height="112" fill="url(#${u}fill)" class="m3-fill"></rect>
-        ${pct > 0 ? `<rect x="${fx - 1.5}" y="0" width="3" height="112" fill="${col}" class="m3-edge" filter="url(#${u}glow)"></rect><rect x="${fx - 0.75}" y="0" width="1.5" height="112" fill="${col}"></rect>` : ''}
-        ${charging ? `<rect x="-60" y="0" width="60" height="112" fill="url(#${u}shine)" class="m3-shine" style="--fx:${fx + 60}px"></rect>` : ''}
+        <rect x="0" y="0" width="${fx}" height="108" fill="url(#${u}fill)" class="m3-fill"></rect>
+        ${pct > 0 ? `<rect x="${fx - 1.5}" y="0" width="3" height="108" fill="${col}" class="m3-edge" filter="url(#${u}glow)"></rect><rect x="${fx - 0.75}" y="0" width="1.5" height="108" fill="${col}"></rect>` : ''}
+        ${charging ? `<rect x="-60" y="0" width="60" height="108" fill="url(#${u}shine)" class="m3-shine" style="--fx:${fx + 60}px"></rect>` : ''}
         <path d="${body}" fill="url(#${u}sheen)"></path>
       </g>
-      <path d="M54 50C72 40 96 31 124 29C144 28 160 31 172 36L194 47C150 49 100 50 54 50Z" fill="url(#${u}glass)" class="m3-glass"></path>
-      <path d="M78 41C96 33 112 31 124 30.5" class="m3-reflect"></path>
-      <path d="M131 29.5L129.5 49.5M131 50L131.5 84M191 47.5L193 83" class="m3-line"></path>
-      <path d="M42 49.5C40 51 36 53 30 55" class="m3-line"></path>
-      <rect x="112" y="56" width="11" height="2.2" rx="1.1" class="m3-handle"></rect><rect x="170" y="55" width="11" height="2.2" rx="1.1" class="m3-handle"></rect>
-      <path d="M261 57.5C269 58.5 277 60.5 282.5 64.5L274 64C268 62 264 60 261 57.5Z" class="m3-head"></path>
-      <path d="M18.5 60L33 54.5L34.5 57.5L19.5 63.5Z" class="m3-tail"></path>
-      <path d="M206 45.5C214 50 221 54 226 58" class="m3-line"></path>
-      ${wheel(68)}${wheel(232)}
+      <path d="M53.5 39.4C74 28.8 104 20.7 140 20.2C160 20.2 176 23.7 189.5 30.7C201 37.4 210.5 44.6 219.5 50.4C180 48.9 120 46.2 53.5 39.4Z" fill="url(#${u}glass)" class="m3-glass"></path>
+      <path d="M84 29.5C104 23.5 124 21.8 146 22.2M160 23.2C170 24.5 178 27 186 31" class="m3-reflect"></path>
+      <path d="M146 20.4L144.5 48M88 27.6L86.5 44.7" class="m3-pillar"></path>
+      <path d="M213 50.5C213 62 211 74 207 86.5M144.5 48L144.8 87M86.5 44.8C89 51 91.5 58 92 66" class="m3-line"></path>
+      <path d="M34 55C90 53.5 170 55 266 62" class="m3-crease"></path>
+      <rect x="184" y="56.4" width="12" height="2.2" rx="1.1" class="m3-handle"></rect><rect x="122" y="54.4" width="12" height="2.2" rx="1.1" class="m3-handle"></rect>
+      <path d="M264 60C272 61.5 279 64.5 283 69C277 68.5 269 66 264 60Z" class="m3-head"></path>
+      <path d="M21 50C25 45.5 31 42.5 40 41.5L39.5 44.8C31 45.5 26 48 21.3 54Z" class="m3-tail"></path>
+      <circle cx="226" cy="61" r="1.1" class="m3-cam"></circle>
+      ${wheel(72)}${wheel(232)}
     </svg>`;
   }
 
@@ -3304,14 +3305,18 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .m3-shine{animation:m3shine 2.4s linear infinite}
 @keyframes m3shine{from{transform:translateX(0)}to{transform:translateX(var(--fx))}}
 .m3-glass{stroke:rgba(255,255,255,0.22);stroke-width:.8}
-.m3-reflect{fill:none;stroke:rgba(255,255,255,0.22);stroke-width:1.2;stroke-linecap:round}
+.m3-reflect{fill:none;stroke:rgba(255,255,255,0.20);stroke-width:1.1;stroke-linecap:round}
 .m3-line{fill:none;stroke:rgba(255,255,255,0.16);stroke-width:.8;stroke-linecap:round}
 .m3-handle{fill:rgba(255,255,255,0.22)}
 .m3-head{fill:#EAF2FF;opacity:.9;filter:drop-shadow(0 0 3px rgba(220,235,255,0.9))}
 .m3-tail{fill:#FF3B3B;opacity:.85;filter:drop-shadow(0 0 3px rgba(255,59,59,0.9))}
 .m3-tire{fill:#07080A;stroke:rgba(255,255,255,0.28);stroke-width:1}
 .m3-rim-ring{fill:none;stroke:rgba(255,255,255,0.18);stroke-width:.8}
-.m3-hub{fill:#5A5F69}
+.m3-hub{fill:#6A707B}
+.m3-slot{fill:none;stroke:#0A0B0D;stroke-width:2.6;stroke-linecap:round}
+.m3-pillar{fill:none;stroke:rgba(0,0,0,0.7);stroke-width:1.6}
+.m3-crease{fill:none;stroke:rgba(255,255,255,0.10);stroke-width:.8}
+.m3-cam{fill:rgba(255,255,255,0.35)}
 .tcable{margin:8px 0 0;display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#A3A6AD;background:rgba(255,255,255,0.05);border:1px solid var(--line)}
 .tcable.in{color:#7BE0A6;border-color:rgba(91,201,138,0.45);background:rgba(91,201,138,0.10);box-shadow:0 0 18px -6px rgba(91,201,138,0.7)}
 .tesla-ctl2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
