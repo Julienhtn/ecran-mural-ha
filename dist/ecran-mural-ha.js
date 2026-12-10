@@ -1877,9 +1877,12 @@ ${annHTML}
       <div class="tesla-ctl">
         <button class="tbtn press ${climOn ? 'on' : ''} ${busy === 'clim' ? 'busy' : ''}" data-act="tesla" data-a="clim" ${this._st(t.climate) ? '' : 'disabled'}>${emIcon('fan', 22)}<span>Ventilation</span></button>
         <button class="tbtn press ${defOn ? 'on' : ''} ${busy === 'defrost' ? 'busy' : ''}" data-act="tesla" data-a="defrost" ${this._st(t.defrost) ? '' : 'disabled'}>${emIcon('snow', 22)}<span>Dégivrage</span></button>
-        <div class="ttemp"><button class="tround press" data-act="tesla" data-a="tm" ${this._st(t.climate) ? '' : 'disabled'} aria-label="Moins chaud">${emIcon('minus', 18)}</button>
+        <div class="tt-pill ${busy === 'tm' ? 'tilt-dn' : busy === 'tp' ? 'tilt-up' : ''}" role="group" aria-label="Température voiture">
+          <button class="tt-btn ${busy === 'tm' ? 'cv-on-down' : ''}" data-act="tesla" data-a="tm" ${this._st(t.climate) ? '' : 'disabled'} aria-label="Moins chaud">${emIcon('down', 20, 'currentColor', 2)}</button>
+          <span class="tt-sep" aria-hidden="true"></span>
           <span class="ttemp-v">${target == null ? '–' : target.toFixed(1).replace('.0', '')}°</span>
-          <button class="tround press" data-act="tesla" data-a="tp" ${this._st(t.climate) ? '' : 'disabled'} aria-label="Plus chaud">${emIcon('plus', 18)}</button></div>
+          <span class="tt-sep" aria-hidden="true"></span>
+          <button class="tt-btn ${busy === 'tp' ? 'cv-on-up' : ''}" data-act="tesla" data-a="tp" ${this._st(t.climate) ? '' : 'disabled'} aria-label="Plus chaud">${emIcon('up', 20, 'currentColor', 2)}</button></div>
       </div>
       <div class="tesla-ctl2">
         <button class="tbtn2 press ${locked ? '' : 'warn'} ${busy === 'lock' ? 'busy' : ''}" data-act="tesla" data-a="lock" ${lk ? '' : 'disabled'}>${emIcon(locked ? 'lock' : 'unlock', 22)}<span><b>${!lk ? 'Verrou' : locked ? 'Verrouillée' : 'Déverrouillée'}</b></span></button>
@@ -3326,6 +3329,16 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .tbtn2.chg{background:rgba(91,201,138,0.12);border-color:rgba(91,201,138,0.5);color:#7BE0A6;box-shadow:0 0 40px -12px rgba(91,201,138,0.7)}
 .tbtn2.chg svg{animation:m3pulse 1.6s ease-in-out infinite}
 .tbtn2:disabled{opacity:.35}
+.tt-pill{position:relative;display:flex;align-items:stretch;border-radius:20px;overflow:hidden;background:rgba(255,255,255,0.05);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 12px 26px -16px rgba(0,0,0,0.85);transform:perspective(420px) rotateY(0deg);transition:transform .55s cubic-bezier(.34,1.56,.64,1),border-color .4s ease}
+.tt-pill.tilt-up{transform:perspective(420px) rotateY(-9deg);border-color:rgba(242,181,68,0.45)}
+.tt-pill.tilt-dn{transform:perspective(420px) rotateY(9deg);border-color:rgba(127,176,255,0.45)}
+.tt-btn{flex:0 0 auto;width:40px;border:0;margin:0;padding:0;background:transparent;color:#C9CBD0;display:flex;align-items:center;justify-content:center;transition:background .4s ease,color .3s ease}
+.tt-btn:disabled{opacity:.35}
+.tt-btn.cv-on-up svg{animation:nudgeUp .6s ease-in-out 3}.tt-btn.cv-on-down svg{animation:nudgeDown .6s ease-in-out 3}
+.tt-sep{width:1px;margin:12px 0;background:rgba(255,255,255,0.10)}
+.tt-pill .ttemp-v{flex:1;display:flex;align-items:center;justify-content:center;min-width:0}
+.ed .tt-pill{background:var(--ed-card2);border:0;box-shadow:none;border-radius:16px}
+.ed .tt-btn{color:var(--ed-text)}
 .tbtn2.busy{opacity:.7;pointer-events:none}.tbtn2.busy svg{animation:m3pulse 1s ease-in-out infinite}
 .tbtn.busy{opacity:.7;pointer-events:none}
 .tbtn.busy svg{animation:m3pulse 1s ease-in-out infinite}
@@ -3365,7 +3378,7 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
   .tesla-pct{font-size:38px}
   .tesla{gap:8px}
   .tbtn{height:50px;gap:2px;font-size:12px}.tbtn svg{width:18px;height:18px}.tbtn2{height:44px}
-  .tround{width:34px;height:34px}.ttemp-v{font-size:20px}.ttemp{padding:0 6px}
+  .tt-btn{width:32px}.ttemp-v{font-size:20px}
   .tbtn2 small{display:none}
 }
 @container tesla (max-height:250px){
