@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.6';
+const EM_VERSION = '0.9.7';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -921,7 +921,27 @@ ${annHTML}
     this._setOdo = new EmOdo(this.$.setp);
 
     if (!this._bound) {
-      this.shadowRoot.addEventListener('click', (e) => this._onClick(e));
+      // Réaction immédiate au toucher : l'action part au relâchement du doigt (pointerup) au lieu
+      // d'attendre l'événement « click », que le navigateur de la tablette retarde (~300-500 ms).
+      this.shadowRoot.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const el = e.target.closest && e.target.closest('[data-act]');
+        this._tap = el ? { el, x: e.clientX, y: e.clientY, t: Date.now() } : null;
+      });
+      this.shadowRoot.addEventListener('pointerup', (e) => {
+        const tp = this._tap; this._tap = null;
+        if (!tp || e.pointerType === 'mouse') return;
+        const el = e.target.closest && e.target.closest('[data-act]');
+        if (el !== tp.el || el.disabled || Math.hypot(e.clientX - tp.x, e.clientY - tp.y) > 12 || Date.now() - tp.t > 900) return;
+        this._skipClick = { el, t: Date.now() };
+        this._onClick({ target: el });
+      });
+      this.shadowRoot.addEventListener('pointercancel', () => { this._tap = null; });
+      this.shadowRoot.addEventListener('click', (e) => {
+        const sk = this._skipClick;
+        if (sk && Date.now() - sk.t < 800) { this._skipClick = null; return; }
+        this._onClick(e);
+      });
       this._bound = true;
     }
     if (this._ro) this._ro.disconnect();
@@ -1869,7 +1889,7 @@ ${annHTML}
       <div class="tesla-top">
         <div><p class="eyebrow">${emEsc(t.name || 'Voiture')}</p>
           <p class="tesla-pct">${bat == null ? '–' : Math.round(bat)}<span>%</span>${charging ? `<span class="tesla-chg">${emIcon('bolt', 16)} en charge</span>` : ''}</p>
-          <p class="muted">${!linked ? 'Voiture pas encore connectée' : range == null ? 'autonomie –' : `${Math.round(range)} km d’autonomie`}${inside != null ? ` · ${inside}° à bord` : ''}</p></div>
+          <p class="muted">${!linked ? 'Voiture pas encore connectée' : range == null ? 'autonomie –' : `${Math.round(range)} km d’autonomie`}${inside != null ? `<br>${inside}° à bord` : ''}</p></div>
         ${this._teslaCar(pct, batCol, charging)}
         ${plugged == null ? '' : `<p class="tcable ${plugged ? 'in' : ''}">${emIcon('plug', 15)}${plugged ? 'Câble branché' : 'Câble débranché'}</p>`}
       </div>
@@ -3007,7 +3027,8 @@ class EmOdo {
 const EM_CSS = `
 :host{display:block}
 *{box-sizing:border-box}
-button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;color:inherit}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;color:inherit;touch-action:manipulation}
+:host,.viewport{touch-action:manipulation}
 h1,h2,h3,p{margin:0}
 .viewport{position:relative;width:100%;height:var(--ecran-mural-height,calc(100vh - var(--header-height,0px)));min-height:320px;overflow:hidden;background:#05070E;transition:background 2s ease}
 .stage{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;color:#F2F1EE;font-family:Geist,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;transition:background 2s ease;--glass:rgba(255,255,255,0.045);--line:rgba(255,255,255,0.08)}
