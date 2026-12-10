@@ -34,6 +34,8 @@ const EM_ICONS = {
   minus: '<path d="M5 12h14"></path>',
   plus: '<path d="M12 5v14M5 12h14"></path>',
   flame: '<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 0-5.5 1-8.5z"></path>',
+  unlock: '<rect x="5" y="11" width="14" height="10" rx="2.5"></rect><path d="M8 11V7.5a4 4 0 0 1 7.6-1.7"></path>',
+  plug: '<path d="M9 3v5M15 3v5"></path><path d="M6 8h12v3a6 6 0 0 1-12 0z"></path><path d="M12 17v4"></path>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"></path>',
   drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"></path>',
   back: '<path d="M9 6h11v12H9l-6-6 6-6z"></path><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"></path>',
@@ -1855,33 +1857,80 @@ ${annHTML}
     const charging = chg && (chg.state === 'on' || /charging|en charge/i.test(chg.state));
     const pct = bat == null ? 0 : Math.max(0, Math.min(100, bat));
     const batCol = pct < 20 ? '#E5675B' : pct < 40 ? '#F2B544' : '#5BC98A';
+    const busy = this._teslaBusy;
+    const lk = this._st(t.lock);
+    const locked = lk && lk.state === 'locked';
+    const cab = this._st(t.cable);
+    const plugged = cab ? cab.state === 'on' : (chg ? !/disconnected|unavailable|unknown/i.test(chg.state) : null);
+    const cs = this._st(t.charge_switch);
+    const chargeOn = cs ? cs.state === 'on' : charging;
+    const chgLabel = !plugged ? 'Câble débranché' : charging ? 'Arrêter la charge' : chg && /complete/i.test(chg.state) ? 'Charge terminée' : 'Lancer la charge';
     box.innerHTML = `
       <div class="tesla-top">
         <div><p class="eyebrow">${emEsc(t.name || 'Voiture')}</p>
           <p class="tesla-pct">${bat == null ? '–' : Math.round(bat)}<span>%</span>${charging ? `<span class="tesla-chg">${emIcon('bolt', 16)} en charge</span>` : ''}</p>
-          <p class="muted">${!linked ? 'Voiture pas encore connectée' : range == null ? 'autonomie –' : `${Math.round(range)} km d’autonomie`}${inside != null ? ` · ${inside}° à bord` : ''}</p></div>
-        <svg class="car" viewBox="0 0 240 92" aria-hidden="true">
-          <defs><clipPath id="carclip"><path d="M18 62c0-9 6-14 16-16l30-6c14-12 30-20 58-20 26 0 44 8 62 22l26 5c8 2 12 7 12 15v8c0 4-3 6-7 6H25c-4 0-7-2-7-6z"></path></clipPath>
-          <linearGradient id="carfill" x1="0" x2="1"><stop offset="0" stop-color="${batCol}" stop-opacity=".55"></stop><stop offset="1" stop-color="${batCol}" stop-opacity=".9"></stop></linearGradient></defs>
-          <path class="car-body" d="M18 62c0-9 6-14 16-16l30-6c14-12 30-20 58-20 26 0 44 8 62 22l26 5c8 2 12 7 12 15v8c0 4-3 6-7 6H25c-4 0-7-2-7-6z"></path>
-          <rect clip-path="url(#carclip)" x="0" y="0" height="92" width="${(pct / 100) * 240}" fill="url(#carfill)" class="car-fill"></rect>
-          <path class="car-glass" d="M70 40c12-10 26-15 50-15 22 0 36 6 50 15z"></path>
-          <circle cx="62" cy="76" r="12" class="car-wheel"></circle><circle cx="186" cy="76" r="12" class="car-wheel"></circle>
-        </svg>
+          <p class="muted">${!linked ? 'Voiture pas encore connectée' : range == null ? 'autonomie –' : `${Math.round(range)} km d’autonomie`}${inside != null ? ` · ${inside}° à bord` : ''}</p>
+          ${plugged == null ? '' : `<p class="tcable ${plugged ? 'in' : ''}">${emIcon('plug', 15)}${plugged ? 'Câble branché' : 'Câble débranché'}</p>`}</div>
+        ${this._teslaCar(pct, batCol, charging)}
       </div>
       <div class="tbar" style="--p:${pct}%;--bc:${batCol}"><i></i>${[20, 40, 60, 80].map((x) => `<b style="left:${x}%"></b>`).join('')}</div>
       <div class="tesla-ctl">
-        <button class="tbtn press ${climOn ? 'on' : ''}" data-act="tesla" data-a="clim" ${this._st(t.climate) ? '' : 'disabled'}>${emIcon('fan', 22)}<span>Ventilation</span></button>
-        <button class="tbtn press ${defOn ? 'on' : ''}" data-act="tesla" data-a="defrost" ${this._st(t.defrost) ? '' : 'disabled'}>${emIcon('snow', 22)}<span>Dégivrage</span></button>
+        <button class="tbtn press ${climOn ? 'on' : ''} ${busy === 'clim' ? 'busy' : ''}" data-act="tesla" data-a="clim" ${this._st(t.climate) ? '' : 'disabled'}>${emIcon('fan', 22)}<span>Ventilation</span></button>
+        <button class="tbtn press ${defOn ? 'on' : ''} ${busy === 'defrost' ? 'busy' : ''}" data-act="tesla" data-a="defrost" ${this._st(t.defrost) ? '' : 'disabled'}>${emIcon('snow', 22)}<span>Dégivrage</span></button>
         <div class="ttemp"><button class="tround press" data-act="tesla" data-a="tm" ${this._st(t.climate) ? '' : 'disabled'} aria-label="Moins chaud">${emIcon('minus', 18)}</button>
           <span class="ttemp-v">${target == null ? '–' : target.toFixed(1).replace('.0', '')}°</span>
           <button class="tround press" data-act="tesla" data-a="tp" ${this._st(t.climate) ? '' : 'disabled'} aria-label="Plus chaud">${emIcon('plus', 18)}</button></div>
+      </div>
+      <div class="tesla-ctl2">
+        <button class="tbtn2 press ${locked ? '' : 'warn'} ${busy === 'lock' ? 'busy' : ''}" data-act="tesla" data-a="lock" ${lk ? '' : 'disabled'}>${emIcon(locked ? 'lock' : 'unlock', 22)}<span><b>${!lk ? 'Verrou' : locked ? 'Verrouillée' : 'Déverrouillée'}</b><small>${!lk ? '–' : locked ? 'Toucher pour ouvrir' : 'Toucher pour fermer'}</small></span></button>
+        <button class="tbtn2 press ${charging ? 'chg' : ''} ${busy === 'charge' ? 'busy' : ''}" data-act="tesla" data-a="charge" ${cs && plugged ? '' : 'disabled'}>${emIcon('bolt', 22)}<span><b>${charging ? 'En charge' : 'Charge'}</b><small>${chgLabel}</small></span></button>
       </div>`;
+  }
+
+  /* Silhouette Model 3 (profil, avant à droite) qui se remplit avec la batterie, effet glow. */
+  _teslaCar(pct, col, charging) {
+    const body = 'M22 86C17 84 16 78 17 70C18 62 20 57 26 54L42 49C60 38 90 26 126 24C146 23 164 25 178 31L208 45C232 48 258 53 274 57C282 60 285 66 285 72L284 80C284 84 282 86 278 86L251 86A19 19 0 0 0 213 86L87 86A19 19 0 0 0 49 86Z';
+    const u = 'm3' + Math.random().toString(36).slice(2, 7);
+    const x0 = 16, w = 270, fx = x0 + (pct / 100) * w;
+    const wheel = (cx) => `<g class="m3-wheel"><circle cx="${cx}" cy="84" r="15.5" class="m3-tire"></circle><circle cx="${cx}" cy="84" r="11" fill="url(#${u}rim)" class="m3-rim"></circle><circle cx="${cx}" cy="84" r="7.5" class="m3-rim-ring"></circle><circle cx="${cx}" cy="84" r="2.6" class="m3-hub"></circle></g>`;
+    return `<svg class="car m3 ${charging ? 'charging' : ''}" viewBox="0 0 300 112" style="--cc:${col}" aria-hidden="true">
+      <defs>
+        <clipPath id="${u}clip"><path d="${body}"></path></clipPath>
+        <linearGradient id="${u}fill" x1="0" x2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"></stop><stop offset=".75" stop-color="${col}" stop-opacity=".55"></stop><stop offset="1" stop-color="${col}" stop-opacity=".95"></stop></linearGradient>
+        <linearGradient id="${u}sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"></stop><stop offset=".45" stop-color="#fff" stop-opacity=".03"></stop><stop offset="1" stop-color="#000" stop-opacity=".25"></stop></linearGradient>
+        <linearGradient id="${u}glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A3240"></stop><stop offset="1" stop-color="#0B0E13"></stop></linearGradient>
+        <radialGradient id="${u}rim"><stop offset="0" stop-color="#3A3E46"></stop><stop offset="1" stop-color="#15171B"></stop></radialGradient>
+        <radialGradient id="${u}floor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${col}" stop-opacity=".55"></stop><stop offset="1" stop-color="${col}" stop-opacity="0"></stop></radialGradient>
+        <linearGradient id="${u}shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset=".5" stop-color="#fff" stop-opacity=".45"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
+        <filter id="${u}glow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="4.5"></feGaussianBlur></filter>
+      </defs>
+      <ellipse cx="152" cy="101" rx="${60 + pct * 0.9}" ry="7" fill="url(#${u}floor)" class="m3-floor"></ellipse>
+      <path d="${body}" class="m3-halo" filter="url(#${u}glow)"></path>
+      <path d="${body}" class="m3-body"></path>
+      <g clip-path="url(#${u}clip)">
+        <rect x="0" y="0" width="${fx}" height="112" fill="url(#${u}fill)" class="m3-fill"></rect>
+        ${pct > 0 ? `<rect x="${fx - 1.5}" y="0" width="3" height="112" fill="${col}" class="m3-edge" filter="url(#${u}glow)"></rect><rect x="${fx - 0.75}" y="0" width="1.5" height="112" fill="${col}"></rect>` : ''}
+        ${charging ? `<rect x="-60" y="0" width="60" height="112" fill="url(#${u}shine)" class="m3-shine" style="--fx:${fx + 60}px"></rect>` : ''}
+        <path d="${body}" fill="url(#${u}sheen)"></path>
+      </g>
+      <path d="M54 50C72 40 96 31 124 29C144 28 160 31 172 36L194 47C150 49 100 50 54 50Z" fill="url(#${u}glass)" class="m3-glass"></path>
+      <path d="M78 41C96 33 112 31 124 30.5" class="m3-reflect"></path>
+      <path d="M131 29.5L129.5 49.5M131 50L131.5 84M191 47.5L193 83" class="m3-line"></path>
+      <path d="M42 49.5C40 51 36 53 30 55" class="m3-line"></path>
+      <rect x="112" y="56" width="11" height="2.2" rx="1.1" class="m3-handle"></rect><rect x="170" y="55" width="11" height="2.2" rx="1.1" class="m3-handle"></rect>
+      <path d="M261 57.5C269 58.5 277 60.5 282.5 64.5L274 64C268 62 264 60 261 57.5Z" class="m3-head"></path>
+      <path d="M18.5 60L33 54.5L34.5 57.5L19.5 63.5Z" class="m3-tail"></path>
+      <path d="M206 45.5C214 50 221 54 226 58" class="m3-line"></path>
+      ${wheel(68)}${wheel(232)}
+    </svg>`;
   }
 
   async _teslaAct(a) {
     const t = (this._config.day || {}).tesla || {};
     const cl = this._st(t.climate);
+    if (this._teslaBusy) return;
+    this._teslaBusy = a;
+    this._renderTesla();
     if (a === 'clim' && t.climate) {
       const on = cl && cl.state !== 'off';
       await this._call('climate', on ? 'turn_off' : 'turn_on', { entity_id: t.climate });
@@ -1889,11 +1938,19 @@ ${annHTML}
       const dom = t.defrost.split('.')[0];
       if (dom === 'button') await this._call('button', 'press', { entity_id: t.defrost });
       else await this._call(dom === 'switch' ? 'switch' : 'homeassistant', 'toggle', { entity_id: t.defrost });
+    } else if (a === 'lock' && t.lock) {
+      const lk = this._st(t.lock);
+      await this._call('lock', lk && lk.state === 'locked' ? 'unlock' : 'lock', { entity_id: t.lock });
+    } else if (a === 'charge' && t.charge_switch) {
+      const cs = this._st(t.charge_switch);
+      await this._call('switch', cs && cs.state === 'on' ? 'turn_off' : 'turn_on', { entity_id: t.charge_switch });
     } else if ((a === 'tm' || a === 'tp') && t.climate && cl) {
       const cur = Number(cl.attributes.temperature) || 20;
       const v = Math.max(15, Math.min(28, cur + (a === 'tp' ? 0.5 : -0.5)));
       await this._call('climate', 'set_temperature', { entity_id: t.climate, temperature: v });
     }
+    this._teslaBusy = null;
+    this._renderTesla();
     setTimeout(() => this._renderTesla(), 1500);
   }
 
@@ -3238,10 +3295,35 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .tesla-pct>span:first-child{font-size:22px;color:#A3A6AD}
 .tesla-chg{white-space:nowrap;margin-left:10px;font-size:12px;font-weight:600;color:#7BE0A6;display:inline-flex;align-items:center;gap:3px;letter-spacing:0}
 .car{width:168px;height:auto;overflow:visible}
-.car-body{fill:rgba(255,255,255,0.06);stroke:rgba(255,255,255,0.35);stroke-width:1.5}
-.car-fill{transition:width 1s ease}
-.car-glass{fill:rgba(10,12,16,0.55);stroke:rgba(255,255,255,0.25);stroke-width:1}
-.car-wheel{fill:#0B0C0E;stroke:rgba(255,255,255,0.45);stroke-width:2}
+.m3-halo{fill:none;stroke:var(--cc);stroke-width:3;opacity:.55}
+.m3.charging .m3-halo{animation:m3pulse 2.2s ease-in-out infinite}
+@keyframes m3pulse{0%,100%{opacity:.35}50%{opacity:.85}}
+.m3-body{fill:rgba(255,255,255,0.05);stroke:color-mix(in srgb,var(--cc) 55%,#fff);stroke-opacity:.75;stroke-width:1.3;stroke-linejoin:round}
+.m3-floor{opacity:.9}
+.m3-edge{opacity:.9}
+.m3-shine{animation:m3shine 2.4s linear infinite}
+@keyframes m3shine{from{transform:translateX(0)}to{transform:translateX(var(--fx))}}
+.m3-glass{stroke:rgba(255,255,255,0.22);stroke-width:.8}
+.m3-reflect{fill:none;stroke:rgba(255,255,255,0.22);stroke-width:1.2;stroke-linecap:round}
+.m3-line{fill:none;stroke:rgba(255,255,255,0.16);stroke-width:.8;stroke-linecap:round}
+.m3-handle{fill:rgba(255,255,255,0.22)}
+.m3-head{fill:#EAF2FF;opacity:.9;filter:drop-shadow(0 0 3px rgba(220,235,255,0.9))}
+.m3-tail{fill:#FF3B3B;opacity:.85;filter:drop-shadow(0 0 3px rgba(255,59,59,0.9))}
+.m3-tire{fill:#07080A;stroke:rgba(255,255,255,0.28);stroke-width:1}
+.m3-rim-ring{fill:none;stroke:rgba(255,255,255,0.18);stroke-width:.8}
+.m3-hub{fill:#5A5F69}
+.tcable{margin:8px 0 0;display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#A3A6AD;background:rgba(255,255,255,0.05);border:1px solid var(--line)}
+.tcable.in{color:#7BE0A6;border-color:rgba(91,201,138,0.45);background:rgba(91,201,138,0.10);box-shadow:0 0 18px -6px rgba(91,201,138,0.7)}
+.tesla-ctl2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tbtn2{height:64px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,0.04);display:flex;align-items:center;gap:12px;padding:0 16px;color:#E6E7EA;text-align:left}
+.tbtn2 span{display:flex;flex-direction:column;gap:2px}.tbtn2 b{font-size:14px;font-weight:600}.tbtn2 small{font-size:11.5px;color:#8A8E97}
+.tbtn2.warn{background:rgba(229,103,91,0.12);border-color:rgba(229,103,91,0.5);color:#F2A49B;box-shadow:0 0 40px -12px rgba(229,103,91,0.7)}
+.tbtn2.chg{background:rgba(91,201,138,0.12);border-color:rgba(91,201,138,0.5);color:#7BE0A6;box-shadow:0 0 40px -12px rgba(91,201,138,0.7)}
+.tbtn2.chg svg{animation:m3pulse 1.6s ease-in-out infinite}
+.tbtn2:disabled{opacity:.35}
+.tbtn2.busy{opacity:.7;pointer-events:none}.tbtn2.busy svg{animation:m3pulse 1s ease-in-out infinite}
+.tbtn.busy{opacity:.7;pointer-events:none}
+.tbtn.busy svg{animation:m3pulse 1s ease-in-out infinite}
 .tesla-ctl{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:10px;margin-top:auto}
 .tbtn{height:78px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,0.04);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:#E6E7EA}
 .tbtn.on{background:rgba(242,181,68,0.14);border-color:rgba(242,181,68,0.55);box-shadow:0 0 46px -10px rgba(242,181,68,0.65),inset 0 1px 0 rgba(255,255,255,0.10);color:var(--accent)}
@@ -3259,8 +3341,8 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .day-right{padding-top:54px}
 .route{min-height:170px}
 .route-line{inset:12px 12px auto auto;width:96px;height:40px;opacity:.9}
-.tesla-top{grid-template-columns:1fr 196px}
-.car{width:196px}
+.tesla-top{display:block}
+.car{width:100%;max-width:440px;display:block;margin:4px auto -6px}
 .tbar{position:relative;height:10px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden}
 .tbar i{position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--bc) 55%,transparent),var(--bc));box-shadow:0 0 16px var(--bc)}
 .tbar b{position:absolute;top:0;bottom:0;width:2px;background:rgba(11,12,14,0.8)}
