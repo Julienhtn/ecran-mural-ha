@@ -3341,8 +3341,11 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .day-right{padding-top:54px}
 .route{min-height:170px}
 .route-line{inset:12px 12px auto auto;width:96px;height:40px;opacity:.9}
-.tesla-top{display:block}
-.car{width:100%;max-width:440px;display:block;margin:4px auto -6px}
+.tesla-top{display:flex;flex-direction:column;align-items:stretch;text-align:left;flex:1;min-height:0}
+.car{display:block;flex:1 1 auto;min-height:56px;max-height:170px;width:100%;height:100%;margin:2px 0 -4px}
+.tesla{gap:10px;overflow:hidden}
+.tbtn{height:62px;gap:4px}
+.tbtn2{height:54px}
 .tbar{position:relative;height:10px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden}
 .tbar i{position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--bc) 55%,transparent),var(--bc));box-shadow:0 0 16px var(--bc)}
 .tbar b{position:absolute;top:0;bottom:0;width:2px;background:rgba(11,12,14,0.8)}
