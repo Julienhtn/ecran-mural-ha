@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.8';
+const EM_VERSION = '0.9.9';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -3506,6 +3506,7 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .mobile .arm-ico{width:80px;height:80px}
 .mobile .arm-name{font-size:22px}
 .mobile .daybox{display:flex;flex-direction:column;gap:18px;padding:22px 16px 20px}
+.mobile .daybox>*{flex-shrink:0}
 .mobile .day-hello{font-size:32px;margin:4px 0 14px;padding-right:48px}
 .mobile .day-left{min-height:auto}
 .mobile .day-events{overflow:visible}
