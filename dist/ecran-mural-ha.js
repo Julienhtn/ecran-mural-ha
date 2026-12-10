@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.7';
+const EM_VERSION = '0.9.8';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -3505,6 +3505,23 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .mobile .arm-tile{padding:20px 12px;border-radius:24px}
 .mobile .arm-ico{width:80px;height:80px}
 .mobile .arm-name{font-size:22px}
+.mobile .daybox{display:flex;flex-direction:column;gap:18px;padding:22px 16px 20px}
+.mobile .day-hello{font-size:32px;margin:4px 0 14px;padding-right:48px}
+.mobile .day-left{min-height:auto}
+.mobile .day-events{overflow:visible}
+.mobile .day-right{padding-top:0;gap:12px}
+.mobile .routes{gap:10px}
+.mobile .route{min-height:128px;padding:14px 14px 12px;border-radius:22px}
+.mobile .route-min{font-size:40px}
+.mobile .tesla{flex:none;min-height:0;container-type:inline-size;overflow:visible;padding:16px 16px 14px;border-radius:22px}
+.mobile .tesla-top{display:flex;flex-direction:column}
+.mobile .car{flex:none;height:auto;width:100%;max-width:340px;max-height:none;margin:2px auto 0}
+.mobile .tesla-top>.tcable{align-self:flex-start;margin:6px 0 0}
+.mobile .tesla-pct{font-size:46px}
+.mobile .tbtn{height:62px}.mobile .tbtn2{height:52px;padding:0 12px;gap:10px}
+.mobile .quote{padding:14px 0 0 50px}
+.mobile .quote blockquote{font-size:18px}
+.mobile .q-mark{left:4px;top:18px;width:34px;height:26px}
 .mobile .camfull{width:100%;height:calc(100vh - 24px);padding:0}
 .mobile .camfull-title{font-size:24px}
 .mobile .callbox{height:calc(100vh - 24px)}
