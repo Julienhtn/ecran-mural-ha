@@ -17,6 +17,15 @@
     "hote": "proxmox"
   },
   {
+    "id": "kuma",
+    "nom": "Uptime Kuma",
+    "url": "http://192.168.86.13:3001",
+    "icone": "pouls",
+    "vmid": 101,
+    "logo": "uptime-kuma",
+    "hote": "proxmox"
+  },
+  {
     "id": "visages",
     "nom": "Visages",
     "url": "http://192.168.86.12:8099",
