@@ -169,10 +169,13 @@ const ICONS = {
   cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   garage: '<path d="M3 10.5L12 4l9 6.5V20H3z"/><path d="M7 20v-7.5h10V20M7 15h10M7 17.5h10"/>',
   monde: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+  flux: '<rect x="3" y="9" width="5" height="6" rx="1.5"/><rect x="16" y="3" width="5" height="6" rx="1.5"/><rect x="16" y="15" width="5" height="6" rx="1.5"/><path d="M8 12h3.5M11.5 6v12M11.5 6H16M11.5 18H16"/>',
+  vpn: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+  tunnel: '<path d="M3 20V11a9 9 0 0 1 18 0v9"/><path d="M7 20v-8a5 5 0 0 1 10 0v8"/><path d="M3 20h18"/>',
   pouls: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
   lien: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
-const COLORS = { code: ['rgba(177,151,255,0.14)', '#B9A8FF'], cube: ['rgba(200,200,210,0.12)', '#D6D8DD'], sonnette: ['rgba(200,200,210,0.12)', '#D6D8DD'], camera: ['rgba(200,200,210,0.12)', '#D6D8DD'], volet: ['rgba(200,200,210,0.12)', '#D6D8DD'], hifi: ['rgba(200,200,210,0.12)', '#D6D8DD'], mini: ['rgba(200,200,210,0.12)', '#D6D8DD'], tv: ['rgba(200,200,210,0.12)', '#D6D8DD'], box: ['rgba(200,200,210,0.12)', '#D6D8DD'], serveur: ['rgba(255,138,76,0.14)', '#FF9A5C'], maison: ['rgba(65,189,245,0.14)', '#5CC8FF'], visage: ['rgba(177,151,255,0.14)', '#B9A8FF'], tableau: ['rgba(242,181,68,0.14)', '#F2B544'], tablette: ['rgba(242,181,68,0.14)', '#F2B544'], garage: ['rgba(61,214,140,0.14)', '#3DD68C'], pouls: ['rgba(61,214,140,0.14)', '#3DD68C'], monde: ['rgba(127,176,255,0.14)', '#9CC2FF'] };
+const COLORS = { code: ['rgba(177,151,255,0.14)', '#B9A8FF'], cube: ['rgba(200,200,210,0.12)', '#D6D8DD'], sonnette: ['rgba(200,200,210,0.12)', '#D6D8DD'], camera: ['rgba(200,200,210,0.12)', '#D6D8DD'], volet: ['rgba(200,200,210,0.12)', '#D6D8DD'], hifi: ['rgba(200,200,210,0.12)', '#D6D8DD'], mini: ['rgba(200,200,210,0.12)', '#D6D8DD'], tv: ['rgba(200,200,210,0.12)', '#D6D8DD'], box: ['rgba(200,200,210,0.12)', '#D6D8DD'], serveur: ['rgba(255,138,76,0.14)', '#FF9A5C'], maison: ['rgba(65,189,245,0.14)', '#5CC8FF'], visage: ['rgba(177,151,255,0.14)', '#B9A8FF'], tableau: ['rgba(242,181,68,0.14)', '#F2B544'], tablette: ['rgba(242,181,68,0.14)', '#F2B544'], garage: ['rgba(61,214,140,0.14)', '#3DD68C'], pouls: ['rgba(61,214,140,0.14)', '#3DD68C'], flux: ['rgba(255,110,110,0.14)', '#FF8A80'], vpn: ['rgba(127,176,255,0.14)', '#9CC2FF'], tunnel: ['rgba(177,151,255,0.14)', '#B9A8FF'], monde: ['rgba(127,176,255,0.14)', '#9CC2FF'] };
 // Logos officiels : projet libre « dashboard-icons » (chargés depuis internet ; pictogramme générique si indisponible).
 const LOGOS = 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons';
 window.svgFor = (name) => svg(name, 28);
@@ -241,7 +244,7 @@ function drawNet() {
   const ipOf = (s) => (host(s.url || '') || '').split(':')[0];
   const dot = (ok) => ok === true ? '#3DD68C' : ok === false ? '#FF6B4A' : '#5A606E';
   // Liaisons : couleur et tirets par type
-  const L = { fibre: ['#F2B544', '', 'Fibre'], eth: ['#9AA0AC', '', 'Ethernet'], wifi: ['#7FB0FF', '6 5', 'Wi-Fi'], zigbee: ['#3DD68C', '2 4', 'Zigbee'], cloud: ['#B9A8FF', '8 6', 'Internet (cloud)'], virt: ['#FF9A5C', '', 'Pont virtuel vmbr0'] };
+  const L = { fibre: ['#F2B544', '', 'Fibre'], eth: ['#9AA0AC', '', 'Ethernet'], wifi: ['#7FB0FF', '6 5', 'Wi-Fi'], zigbee: ['#3DD68C', '2 4', 'Zigbee'], cloud: ['#B9A8FF', '8 6', 'Internet (cloud)'], virt: ['#FF9A5C', '', 'Pont virtuel vmbr0'], tailnet: ['#9CC2FF', '3 4', 'Tailscale (VPN chiffré)'] };
   const W = 1320;
   const nodes = {}, out = [];
   const node = (id, x, y, w, h, title, sub, ic, o = {}) => { nodes[id] = { x, y, w, h }; out.push({ id, x, y, w, h, title, sub, ic, ...o }); };
@@ -264,6 +267,10 @@ function drawNet() {
   node('inet', 570, 24, 160, 54, 'Internet', 'WAN', 'monde');
   node('box', 550, 122, 200, 58, 'Box opérateur', 'IP publique · NAT', 'box');
   node('nabu', 250, 122, 240, 58, 'Nabu Casa', 'Accès à distance à HA', 'monde');
+  // Tailscale (réseau privé chiffré) et Funnel (adresse publique vers les webhooks n8n), à droite d'Internet
+  const TS = S('tailscale'), FU = S('funnel');
+  if (TS.id) node('ts', 880, 24, 260, 54, 'Tailscale', TS.note || 'Réseau privé', 'vpn', { accent: '#9CC2FF', ok: okOf(TS) });
+  if (FU.id) node('funnel', 880, 122, 260, 58, 'Tailscale Funnel', FU.note || 'Accès public', 'tunnel', { accent: '#B9A8FF', ok: okOf(FU) });
   node('gw', 520, 236, 260, 64, 'Google Wifi', '192.168.86.1 · routeur · + point .57', 'lien', { accent: '#9CC2FF' });
   node('sw', 550, 346, 200, 56, 'Switch 1 Gb', `${groupes.length + 2} ports utilisés`, 'switch', { accent: '#C9CBD0' });
   // Filaire : les serveurs Proxmox empilés à gauche (un cadre chacun, ses machines dessous, 3 par rangée),
@@ -295,6 +302,8 @@ function drawNet() {
   const [ix, iy] = C('inet', 'b'), [bx, by] = C('box', 't'); path([[ix, iy], [bx, by]], 'fibre', 'Fibre', ix + 10, (iy + by) / 2 + 4);
   const [b2x, b2y] = C('box', 'b'), [gx, gy] = C('gw', 't'); path([[b2x, b2y], [gx, gy]], 'eth', 'Ethernet', b2x + 10, (b2y + gy) / 2 + 4);
   const [g2x, g2y] = C('gw', 'b'), [sx, sy] = C('sw', 't'); path([[g2x, g2y], [sx, sy]], 'eth', '1 Gb', g2x + 10, (g2y + sy) / 2 + 4);
+  if (nodes.ts) { const [irx, iry] = C('inet', 'r'), [tlx, tly] = C('ts', 'l'); path([[irx, iry], [tlx, tly]], 'tailnet', '', 0, 0); }
+  if (nodes.ts && nodes.funnel) { const [tbx, tby] = C('ts', 'b'), [ftx, fty] = C('funnel', 't'); path([[tbx, tby], [ftx, fty]], 'tailnet', '', 0, 0); }
   const [ilx, ily] = C('inet', 'l'), [nrx, nry] = C('nabu', 'r'); path([[ilx, ily], [nrx + 30, ily], [nrx + 30, nry], [nrx, nry]], 'cloud', '', 0, 0);
   // Switch : un tronc, une barre horizontale, une descente droite par appareil. Le premier serveur est sous la barre ;
   // les suivants sont rejoints par une descente entre son cadre et l'Apple TV (x = 620), puis par leur côté droit.
