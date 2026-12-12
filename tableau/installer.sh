@@ -31,7 +31,9 @@ pct start "$CTID"
 sleep 5
 
 TMP=$(mktemp -d)
-for f in serveur.py index.html services.json; do curl -fsSL "$DEPOT/$f" -o "$TMP/$f"; done
+for f in serveur.py index.html; do curl -fsSL "$DEPOT/$f" -o "$TMP/$f"; done
+# Liste des services : modèle à adapter ensuite dans /opt/tableau/services.json (le vrai fichier ne va pas dans le dépôt)
+curl -fsSL "$DEPOT/services.exemple.json" -o "$TMP/services.json"
 cat > "$TMP/config.env" <<CFG
 PVE_URL=https://$HOTE_IP:8006
 PVE_TOKEN=tableau@pve!lecture=$SECRET
