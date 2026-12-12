@@ -305,14 +305,16 @@ function drawNet() {
       const m = c.m, on = !!m && m.status === 'running', lxc = !!m && m.type === 'lxc';
       node(`${hid}g${i}`, GX + (i % PAR) * 182, hy + 150 + Math.floor(i / PAR) * 108, 164, 92, c.s.nom, c.s.ip || ipOf(c.s) || '–', c.s.icone, { accent: lxc ? '#B9A8FF' : '#5CC8FF', ok: m ? on : (c.s.ok == null ? null : c.s.ok), tag: `${m ? (lxc ? 'LXC' : 'VM') : 'N°'} ${c.s.vmid}`, extra: on ? `${Math.round((m.cpu || 0) * 100)} % · ${Gn(m.mem)}/${Go(m.maxmem)}` : (m ? 'arrêtée' : (g.h && !g.h.erreur ? 'à installer' : 'état inconnu')) });
     });
-    // Services qui tournent dans une machine (Tailscale, Funnel…) : dans le cadre du serveur, sur une rangée sous les machines,
-    // à partir de la colonne de leur machine, reliés à elle (liaison Tailscale).
-    const rangsVm = Math.ceil(vms.length / PAR), suite = {};
+    // Services qui tournent dans une machine (Tailscale, Funnel…) : dans le cadre du serveur, empilés sous leur machine,
+    // reliés à elle en chaîne (liaison Tailscale).
+    const rangsVm = Math.ceil(vms.length / PAR), suite = {}, occupe = new Set();
     let rangsSvc = 0;
     g.cartes.filter((c) => c.dans).forEach((c) => {
       const pi = vms.indexOf(c.dans); if (pi < 0) return;
       const pid = `${hid}g${pi}`, k = (suite[pid] = (suite[pid] || []).concat(c.s.id)).length - 1;
-      const pos = (pi % PAR) + k, col = pos % PAR, rang = rangsVm + Math.floor(pos / PAR);
+      // empilés en colonne sous leur machine (liens verticaux), rangée suivante si la case est prise
+      let pos = (rangsVm + k) * PAR + (pi % PAR); while (occupe.has(pos)) pos += PAR; occupe.add(pos);
+      const col = pos % PAR, rang = Math.floor(pos / PAR);
       rangsSvc = Math.max(rangsSvc, rang - rangsVm + 1);
       const hm = c.dans.m, on = !!hm && hm.status === 'running', coul = (COLORS[c.s.icone] || COLORS.monde)[1];
       node(`${hid}d${c.s.id}`, GX + col * 182, hy + 150 + rang * 108, 164, 92, c.s.court || c.s.nom, c.s.note || '', c.s.icone, { accent: coul, ok: okOf(c.s) ?? (hm ? on : null), tag: `DANS ${hm ? (hm.type === 'lxc' ? 'LXC' : 'VM') + ' ' + hm.vmid : c.dans.s.nom}`, extra: c.s.detail || '' });
