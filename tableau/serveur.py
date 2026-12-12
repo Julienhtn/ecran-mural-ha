@@ -9,6 +9,7 @@ Configuration par variables d'environnement (fichier /opt/tableau/config.env) :
   PVE2_TOKEN   tableau@pve!lecture2=<secret>  (créé par jeton.sh sur ce 2e Proxmox)
   PORT         80
 Les services affichés sont dans /opt/tableau/services.json.
+Schéma détaillé facultatif : /opt/tableau/schema.svg (export de homelab-diagram), affiché dans la fenêtre Architecture.
 """
 import json
 import os
@@ -238,8 +239,22 @@ class Gestion(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def do_HEAD(self):
+        # Seul usage : la page vérifie si un schéma détaillé est installé.
+        chemin = urllib.parse.urlparse(self.path).path
+        ok = chemin == "/schema.svg" and os.path.isfile(os.path.join(ICI, "schema.svg"))
+        self.send_response(200 if ok else 404)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
     def do_GET(self):
         chemin = urllib.parse.urlparse(self.path).path
+        if chemin == "/schema.svg":
+            try:
+                with open(os.path.join(ICI, "schema.svg"), "rb") as f:
+                    return self._envoyer(200, f.read(), "image/svg+xml")
+            except OSError:
+                return self._envoyer(404, "Pas de schéma détaillé", "text/plain; charset=utf-8")
         if chemin in ("/", "/index.html"):
             with open(os.path.join(ICI, "index.html"), "rb") as f:
                 return self._envoyer(200, f.read(), "text/html; charset=utf-8")

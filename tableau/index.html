@@ -74,6 +74,11 @@ h1{margin:4px 0 0;font-size:clamp(28px,4vw,40px);font-weight:600;letter-spacing:
 .arch text{font-family:var(--sans)}
 .arch .mono{font-family:var(--mono)}
 .legend i{display:inline-block;width:26px;height:0;border-top:2px solid;vertical-align:middle;margin-right:8px}
+.vues{display:flex;gap:4px;margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+.vues button{border:0;background:transparent;color:var(--mut);font:inherit;font-size:14px;padding:8px 14px;border-radius:9px;cursor:pointer;min-height:36px}
+.vues button[aria-pressed="true"]{background:var(--line);color:var(--fg)}
+.ov.detail .ov-in{max-width:none}
+.schema{display:block;width:100%;min-width:1400px;height:auto}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 @media (max-width:760px){.branches{grid-template-columns:1fr;border-top:0;padding-top:0}.branches>div::before{display:none}.branches>div+div{margin-top:22px}}
 .err{border:1px solid rgba(255,107,74,0.4);background:rgba(255,107,74,0.08);color:#FFB4A3;border-radius:14px;padding:12px 16px;font-size:14px}
@@ -143,7 +148,7 @@ footer{color:var(--faint);font-size:12px;text-align:center}
 </div>
 <div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-label="Schéma du réseau">
   <div class="ov-in">
-    <div class="ov-head"><div><div class="eyebrow">Maison · réseau local</div><h2>Architecture</h2></div><button class="x" id="ovx" type="button" aria-label="Fermer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="ov-head"><div><div class="eyebrow">Maison · réseau local</div><h2>Architecture</h2></div><div class="vues" id="vues" hidden><button type="button" data-v="direct" aria-pressed="true">En direct</button><button type="button" data-v="detail" aria-pressed="false">Schéma détaillé</button></div><button class="x" id="ovx" type="button" aria-label="Fermer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="net" id="net"></div>
     <div class="legend" id="legend"></div>
   </div>
@@ -238,8 +243,24 @@ function scanHtml(sv) {
   const quand = reseau.t ? new Date(reseau.t * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   return `<div class="scan"><div class="lbl" style="margin-bottom:8px">Appareils détectés sur le réseau · ${reseau.appareils.length} · balayage de ${quand}</div><div class="scan-wrap"><table><thead><tr><th>Adresse</th><th>Appareil</th><th>Fabricant</th><th>Adresse MAC</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
+// Fenêtre Architecture : « En direct » (dessiné ici, avec l'état des machines) ou « Schéma détaillé » (/schema.svg, s'il est installé).
+let vue = 'direct', schemaDispo = null;
+async function verifierSchema() {
+  if (schemaDispo === null) { try { schemaDispo = (await fetch('/schema.svg', { method: 'HEAD', cache: 'no-store' })).ok; } catch (e) { schemaDispo = false; } }
+  $('vues').hidden = !schemaDispo;
+  if (!schemaDispo && vue === 'detail') { vue = 'direct'; afficherVue(); }
+}
+function afficherVue() {
+  $('vues').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === vue)));
+  $('ov').classList.toggle('detail', vue === 'detail');
+  $('legend').hidden = vue === 'detail';
+  if (vue === 'detail') $('net').innerHTML = `<div class="arch-wrap"><a href="/schema.svg" target="_blank" rel="noopener" title="Ouvrir en grand"><img class="schema" src="/schema.svg?${Date.now()}" alt="Schéma détaillé du réseau de la maison"></a></div>`;
+  else drawNet();
+}
+$('vues').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.v !== vue) { vue = b.dataset.v; afficherVue(); } });
+
 function drawNet() {
-  const d = lastData; if (!d) return;
+  const d = lastData; if (!d || vue === 'detail') return;
   const sv = d.services || [], { groupes } = repartir(d);
   const S = (id) => sv.find((s) => s.id === id) || {};
   const ipOf = (s) => (host(s.url || '') || '').split(':')[0];
@@ -388,7 +409,7 @@ function drawNet() {
   $('net').innerHTML = `<div class="arch-wrap">${s}</div>${scanHtml(sv)}`;
   $('legend').innerHTML = Object.values(L).map((t) => `<span><i style="border-color:${t[0]};${t[1] ? 'border-top-style:dashed' : ''}"></i>${t[2]}</span>`).join('');
 }
-$('gear').addEventListener('click', () => { $('ov').hidden = false; drawNet(); });
+$('gear').addEventListener('click', () => { $('ov').hidden = false; afficherVue(); verifierSchema(); });
 $('ovx').addEventListener('click', () => { $('ov').hidden = true; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('ov').hidden = true; });
 
