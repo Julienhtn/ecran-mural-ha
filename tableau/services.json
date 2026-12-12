@@ -67,7 +67,8 @@
     "icone": "flux",
     "vmid": 201,
     "logo": "n8n",
-    "hote": "proxmox2"
+    "hote": "proxmox2",
+    "ip": "192.168.86.14"
   },
   {
     "id": "tablette",
@@ -158,7 +159,9 @@
     "icone": "vpn",
     "logo": "tailscale",
     "externe": true,
-    "note": "VPN privé · accès à n8n et aux serveurs"
+    "note": "VPN privé",
+    "dans": "n8n",
+    "detail": "nom « n8n »"
   },
   {
     "id": "funnel",
@@ -167,6 +170,9 @@
     "verif": "https://n8n.votre-tailnet.ts.net:8443",
     "icone": "tunnel",
     "logo": "tailscale",
-    "note": "Webhooks publics → n8n (ProDesk)"
+    "note": "Public · :8443",
+    "dans": "n8n",
+    "detail": "/webhook seulement",
+    "court": "Funnel"
   }
 ]

@@ -215,6 +215,7 @@ function sousTitre(c, g) {
     return `${n.nom} · ${cpu}`;
   }
   if (c.vm) return c.m ? `${c.m.type === 'lxc' ? 'Conteneur' : 'VM'} ${c.m.vmid} · « ${c.m.name} »` : `N° ${s.vmid} · ${g.h && !g.h.erreur ? 'pas encore installé' : 'état inconnu'}`;
+  if (c.dans) { const m = c.dans.m; return m ? `Dans le ${m.type === 'lxc' ? 'conteneur' : 'la VM'} ${m.vmid} · « ${m.name} »` : `Dans « ${c.dans.s.nom} »`; }
   return s.externe ? 'Accès depuis internet' : 'Appareil du réseau';
 }
 
@@ -267,28 +268,38 @@ function drawNet() {
   node('inet', 570, 24, 160, 54, 'Internet', 'WAN', 'monde');
   node('box', 550, 122, 200, 58, 'Box opérateur', 'IP publique · NAT', 'box');
   node('nabu', 250, 122, 240, 58, 'Nabu Casa', 'Accès à distance à HA', 'monde');
-  // Tailscale (réseau privé chiffré) et Funnel (adresse publique vers les webhooks n8n), à droite d'Internet
-  const TS = S('tailscale'), FU = S('funnel');
-  if (TS.id) node('ts', 880, 24, 260, 54, 'Tailscale', TS.note || 'Réseau privé', 'vpn', { accent: '#9CC2FF', ok: okOf(TS) });
-  if (FU.id) node('funnel', 880, 122, 260, 58, 'Tailscale Funnel', FU.note || 'Accès public', 'tunnel', { accent: '#B9A8FF', ok: okOf(FU) });
   node('gw', 520, 236, 260, 64, 'Google Wifi', '192.168.86.1 · routeur · + point .57', 'lien', { accent: '#9CC2FF' });
   node('sw', 550, 346, 200, 56, 'Switch 1 Gb', `${groupes.length + 2} ports utilisés`, 'switch', { accent: '#C9CBD0' });
   // Filaire : les serveurs Proxmox empilés à gauche (un cadre chacun, ses machines dessous, 3 par rangée),
   // l'Apple TV et le pont Hue à droite. Mêmes groupes que la page d'accueil (repartir).
-  const GX = 56, PAR = 3, cadres = [];
+  const GX = 56, PAR = 3, cadres = [], liens = [];
   let zy = 474;
   groupes.forEach((g, gi) => {
     const n = (g.h && g.h.noeud) || null, hid = 'h' + gi, hy = zy + 16;
     const cpu = n && n.modele ? n.modele.replace(/\(R\)|\(TM\)|CPU|Intel|@.*$/g, '').replace(/\s+/g, ' ').trim() : '';
     const sub = [ipOf(g.s) || (g.h && g.h.ip), n && n.nom, cpu, n ? `CPU ${Math.round((n.cpu || 0) * 100)} %` : (g.s.ok === false ? 'hors ligne' : 'mesures indisponibles'), n && n.memTotal ? `RAM ${Math.round(pct(n.mem, n.memTotal) * 100)} %` : ''].filter(Boolean).join(' · ');
     node(hid, GX, hy, 528, 62, g.s.nom, sub, 'serveur', { accent: '#FF9A5C', ok: g.s.ok });
-    g.cartes.forEach((c, i) => {
+    const vms = g.cartes.filter((c) => !c.dans);
+    vms.forEach((c, i) => {
       const m = c.m, on = !!m && m.status === 'running', lxc = !!m && m.type === 'lxc';
-      node(`${hid}g${i}`, GX + (i % PAR) * 182, hy + 150 + Math.floor(i / PAR) * 108, 164, 92, c.s.nom, ipOf(c.s) || c.s.ip || '–', c.s.icone, { accent: lxc ? '#B9A8FF' : '#5CC8FF', ok: m ? on : (c.s.ok == null ? null : c.s.ok), tag: `${m ? (lxc ? 'LXC' : 'VM') : 'N°'} ${c.s.vmid}`, extra: on ? `${Math.round((m.cpu || 0) * 100)} % · ${Gn(m.mem)}/${Go(m.maxmem)}` : (m ? 'arrêtée' : (g.h && !g.h.erreur ? 'à installer' : 'état inconnu')) });
+      node(`${hid}g${i}`, GX + (i % PAR) * 182, hy + 150 + Math.floor(i / PAR) * 108, 164, 92, c.s.nom, c.s.ip || ipOf(c.s) || '–', c.s.icone, { accent: lxc ? '#B9A8FF' : '#5CC8FF', ok: m ? on : (c.s.ok == null ? null : c.s.ok), tag: `${m ? (lxc ? 'LXC' : 'VM') : 'N°'} ${c.s.vmid}`, extra: on ? `${Math.round((m.cpu || 0) * 100)} % · ${Gn(m.mem)}/${Go(m.maxmem)}` : (m ? 'arrêtée' : (g.h && !g.h.erreur ? 'à installer' : 'état inconnu')) });
     });
-    const rangs = Math.ceil(g.cartes.length / PAR);
-    const zh = rangs ? 166 + rangs * 92 + (rangs - 1) * 16 + 18 : 94;
-    cadres.push({ hid, zy, zh, rangs, nb: g.cartes.length });
+    // Services qui tournent dans une machine (Tailscale, Funnel…) : dans le cadre du serveur, sur une rangée sous les machines,
+    // à partir de la colonne de leur machine, reliés à elle (liaison Tailscale).
+    const rangsVm = Math.ceil(vms.length / PAR), suite = {};
+    let rangsSvc = 0;
+    g.cartes.filter((c) => c.dans).forEach((c) => {
+      const pi = vms.indexOf(c.dans); if (pi < 0) return;
+      const pid = `${hid}g${pi}`, k = (suite[pid] = (suite[pid] || []).concat(c.s.id)).length - 1;
+      const pos = (pi % PAR) + k, col = pos % PAR, rang = rangsVm + Math.floor(pos / PAR);
+      rangsSvc = Math.max(rangsSvc, rang - rangsVm + 1);
+      const hm = c.dans.m, on = !!hm && hm.status === 'running', coul = (COLORS[c.s.icone] || COLORS.monde)[1];
+      node(`${hid}d${c.s.id}`, GX + col * 182, hy + 150 + rang * 108, 164, 92, c.s.court || c.s.nom, c.s.note || '', c.s.icone, { accent: coul, ok: okOf(c.s) ?? (hm ? on : null), tag: `DANS ${hm ? (hm.type === 'lxc' ? 'LXC' : 'VM') + ' ' + hm.vmid : c.dans.s.nom}`, extra: c.s.detail || '' });
+      liens.push([k ? `${hid}d${suite[pid][k - 1]}` : pid, `${hid}d${c.s.id}`]);
+    });
+    const rangs = rangsVm, tous = rangsVm + rangsSvc;
+    const zh = tous ? 166 + tous * 92 + (tous - 1) * 16 + 18 : 94;
+    cadres.push({ hid, zy, zh, rangs, nb: vms.length });
     zy += zh + 44;
   });
   node('appletv', 640, 490, 170, 62, 'Apple TV', sub2('appletv', 'Salon'), 'tv', { ok: okOf(S('appletv')) });
@@ -302,8 +313,6 @@ function drawNet() {
   const [ix, iy] = C('inet', 'b'), [bx, by] = C('box', 't'); path([[ix, iy], [bx, by]], 'fibre', 'Fibre', ix + 10, (iy + by) / 2 + 4);
   const [b2x, b2y] = C('box', 'b'), [gx, gy] = C('gw', 't'); path([[b2x, b2y], [gx, gy]], 'eth', 'Ethernet', b2x + 10, (b2y + gy) / 2 + 4);
   const [g2x, g2y] = C('gw', 'b'), [sx, sy] = C('sw', 't'); path([[g2x, g2y], [sx, sy]], 'eth', '1 Gb', g2x + 10, (g2y + sy) / 2 + 4);
-  if (nodes.ts) { const [irx, iry] = C('inet', 'r'), [tlx, tly] = C('ts', 'l'); path([[irx, iry], [tlx, tly]], 'tailnet', '', 0, 0); }
-  if (nodes.ts && nodes.funnel) { const [tbx, tby] = C('ts', 'b'), [ftx, fty] = C('funnel', 't'); path([[tbx, tby], [ftx, fty]], 'tailnet', '', 0, 0); }
   const [ilx, ily] = C('inet', 'l'), [nrx, nry] = C('nabu', 'r'); path([[ilx, ily], [nrx + 30, ily], [nrx + 30, nry], [nrx, nry]], 'cloud', '', 0, 0);
   // Switch : un tronc, une barre horizontale, une descente droite par appareil. Le premier serveur est sous la barre ;
   // les suivants sont rejoints par une descente entre son cadre et l'Apple TV (x = 620), puis par leur côté droit.
@@ -336,6 +345,12 @@ function drawNet() {
     path([[pbx, pby], [pbx, vb0]], 'virt', '', 0, 0);
     if (k.rangs > 1) path([[48, vb0], [48, vbN]], 'virt', '', 0, 0);
     lab('vmbr0 · pont virtuel', 'virt', pbx + 10, vb0 - 6);
+  });
+  // Machine → services qui tournent dedans : liaison Tailscale, à mi-hauteur
+  liens.forEach(([a, b]) => {
+    const A = nodes[a], B = nodes[b];
+    if (B.y > A.y + A.h) { const [ax, ay] = C(a, 'b'), [bx2, by2] = C(b, 't'); path(ax === bx2 ? [[ax, ay], [bx2, by2]] : [[ax, ay], [ax, (ay + by2) / 2], [bx2, (ay + by2) / 2], [bx2, by2]], 'tailnet', '', 0, 0); }
+    else { const [ax, ay] = C(a, 'r'), [bx2] = C(b, 'l'); path([[ax, ay], [bx2, ay]], 'tailnet', '', 0, 0); }
   });
   const [hbx, hby] = C('hue', 'b'), [lpx, lpy] = C('lampes', 't'); path([[hbx, hby], [lpx, lpy]], 'zigbee', 'Zigbee', hbx + 10, (hby + lpy) / 2 + 4);
   // Wi-Fi : barre verticale, une branche horizontale par appareil
@@ -388,15 +403,23 @@ function repartir(d) {
   // Nœud renvoyé par Proxmox mais absent de services.json (grappe) : groupe automatique.
   hotes.filter((h) => h.nom).forEach((h) => groupes.push({ s: { id: 'srv-' + h.nom, nom: 'Proxmox · ' + h.nom, url: h.ip ? `https://${h.ip}:8006` : '', icone: 'serveur', logo: 'proxmox', noeud: true }, h, cartes: [] }));
   const autres = [];
-  sv.filter((s) => !s.noeud).forEach((s) => {
+  sv.filter((s) => !s.noeud && !s.dans).forEach((s) => {
     if (s.vmid == null) { autres.push({ s }); return; }
     const g = (s.hote && groupes.find((x) => x.s.id === s.hote)) || groupes.find((x) => x.h && x.h.machines.some((m) => m.vmid === s.vmid)) || groupes[0];
     if (!g) { autres.push({ s }); return; }
     g.cartes.push({ s, vm: true, m: (g.h && g.h.machines.find((m) => m.vmid === s.vmid)) || null });
   });
+  const rattaches = [];
+  sv.filter((s) => !s.noeud && s.dans).forEach((s) => rattaches.push(s));
   groupes.forEach((g) => {
     const pris = new Set(g.cartes.map((c) => c.s.vmid));
     ((g.h && g.h.machines) || []).filter((m) => !pris.has(m.vmid)).forEach((m) => g.cartes.push({ s: { id: `auto-${g.s.id}-${m.vmid}`, nom: m.name || 'Machine ' + m.vmid, icone: m.type === 'lxc' ? 'cube' : 'tv', vmid: m.vmid }, vm: true, m }));
+  });
+  // Service qui tourne dans une machine (ex. Tailscale et Funnel dans le conteneur n8n) : rangé avec sa machine.
+  rattaches.forEach((s) => {
+    const g = groupes.find((x) => x.cartes.some((c) => c.s.id === s.dans));
+    if (!g) { autres.push({ s }); return; }
+    g.cartes.push({ s, dans: g.cartes.find((c) => c.s.id === s.dans) });
   });
   return { groupes, autres };
 }
@@ -417,7 +440,9 @@ function majTuile(c, g) {
   if (!st) return;
   // État : vérification réseau du service si elle existe, sinon état de la machine dans Proxmox.
   let cls = '', txt = (s.url || s.verif) ? '…' : '';
-  if (s.externe) txt = 'internet';
+  const hote = c.dans && c.dans.m;  // service rattaché sans vérification propre : état de sa machine
+  if (s.externe && !c.dans) txt = 'internet';
+  else if (s.externe && hote) { cls = hote.status === 'running' ? 'ok' : ''; txt = hote.status === 'running' ? 'en marche' : 'arrêté'; }
   else if (s.ok === true) { cls = 'ok'; txt = `en ligne<u> · ${esc(s.ms)} ms</u>`; }
   else if (c.m && c.m.status !== 'running') txt = 'arrêtée';
   else if (s.ok === false) { cls = 'ko'; txt = 'hors ligne'; }
@@ -454,7 +479,7 @@ function render(d) {
     $('groupes').innerHTML = groupes.map((g) => `<section class="grp">
         ${tuile({ s: g.s })}
         <div class="note" data-note="${esc(g.s.id)}" hidden></div>
-        ${g.cartes.length ? `<div class="lbl">Machines · ${g.cartes.length}</div><div class="tiles">${g.cartes.map(tuile).join('')}</div>` : ''}
+        ${g.cartes.length ? `<div class="lbl">Machines · ${g.cartes.filter((c) => c.vm).length}</div><div class="tiles">${g.cartes.map(tuile).join('')}</div>` : ''}
       </section>`).join('')
       + (autres.length ? `<section class="sec">${groupes.length ? '<div class="lbl">Autres appareils</div>' : ''}<div class="tiles">${autres.map(tuile).join('')}</div></section>` : '');
   }
