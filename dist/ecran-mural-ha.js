@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.9';
+const EM_VERSION = '0.9.10';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -90,7 +90,7 @@ function emSensorLabel(st, id) {
    Trois ambiances : lounge (piano électrique feutré), jarvis (interface futuriste), cristal (verre).
    Événements : ring, tap, arm, disarm, error, arming, pending, pending_fast, alarm. */
 class EmSound {
-  constructor(theme) { this.theme = theme || 'lounge'; }
+  constructor(theme, lite) { this.theme = theme || 'lounge'; this.lite = !!lite; }
 
   // ctx : contexte audio fourni (ex. OfflineAudioContext pour enregistrer les sons), sinon créé au premier son.
   _ctx(ctx) {
@@ -107,7 +107,8 @@ class EmSound {
       comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.2;
       this.out.connect(comp); comp.connect(c.destination);
       // Réverbération de salle (réponse impulsionnelle générée)
-      this.rev = c.createConvolver(); this.rev.buffer = this._ir(3.2, 2.6);
+      // Tablette peu puissante : réverbération courte (la convolution tourne en continu tant que le contexte audio est actif).
+      this.rev = c.createConvolver(); this.rev.buffer = this._ir(this.lite ? 1.2 : 3.2, 2.6);
       const rg = c.createGain(); rg.gain.value = 0.55; this.rev.connect(rg); rg.connect(this.out);
       // Écho ping-pong filtré
       this.dly = c.createDelay(1.5); this.dly.delayTime.value = 0.27;
@@ -254,6 +255,9 @@ class EmSound {
   play(ev, vol, at, ctx) {
     const c = this._ctx(ctx);
     if (!c) return;
+    // Mise en veille du moteur audio après 15 s de silence : sinon la réverbération et la boucle d'écho
+    // tournent indéfiniment et occupent le processeur de la tablette (clavier qui rame).
+    if (!ctx && c.suspend) { clearTimeout(this._sleepT); this._sleepT = setTimeout(() => { try { c.suspend(); } catch (e) { /* noop */ } }, 15000); }
     const t = c.currentTime + 0.03 + (at || 0), v = vol == null ? 1 : vol, th = this.theme;
     const N = (n) => 440 * Math.pow(2, (n - 69) / 12); // numéro MIDI → Hz
     if (th === 'jarvis') {
@@ -1336,7 +1340,7 @@ ${annHTML}
     });
   }
 
-  _refreshCams() { if (document.hidden) return; if (this.$ && this.$.callOv && !this.$.callOv.hidden) return; (this._config && this._config.cameras || []).slice(0, 3).forEach((_, i) => this._refreshCam(i)); }
+  _refreshCams() { if (document.hidden) return; if (this._state && this._state.pad) return; if (this.$ && this.$.callOv && !this.$.callOv.hidden) return; (this._config && this._config.cameras || []).slice(0, 3).forEach((_, i) => this._refreshCam(i)); }
 
   /* Image fixe indisponible (ex. Netatmo extérieure) : vignette en direct, coupée pendant la veille. */
   _camFallback(i) {
@@ -1355,7 +1359,7 @@ ${annHTML}
     const cam = (this._config.cameras || [])[i];
     const s = cam && this._st(cam.entity);
     const live = this.$['camlive' + i], empty = this.$['camempty' + i];
-    if (!live || !s || this._state.idle) return;
+    if (!live || !s || this._state.idle || this._state.pad) return;
     empty.style.display = 'none';
     if (live.firstChild) return;
     const st = document.createElement('ha-camera-stream');
@@ -2010,13 +2014,19 @@ ${annHTML}
     this._state.code = '';
     this._state.padError = '';
     this.$.padOv.hidden = false;
+    // Clavier ouvert : on coupe les vignettes vidéo et les rafraîchissements des caméras (cachés de toute façon)
+    // pour laisser tout le processeur à la saisie du code, et on prépare le moteur audio dès maintenant.
+    this._stopLiveThumbs();
+    if (this._config.sounds !== false && !this._classicSounds()) { try { this._snd()._ctx(); } catch (e) { /* noop */ } }
     this._renderPad();
   }
 
   _closePad() {
+    const wasOpen = this._state.pad;
     this._state.pad = false;
     this._state.code = '';
     this.$.padOv.hidden = true;
+    if (wasOpen) this._refreshCams();
     // Alarme toujours déclenchée : on revient sur le bandeau d'intrusion.
     if (this.$.intrOv && !this._isMobile() && this._alarmInfo().state === 'triggered') this.$.intrOv.hidden = false;
   }
@@ -2977,7 +2987,7 @@ ${annHTML}
 
   _snd() {
     const th = this._config.sound_theme || 'lounge';
-    if (!this._sound) this._sound = new EmSound(th);
+    if (!this._sound) this._sound = new EmSound(th, this._lite);
     this._sound.theme = th;
     return this._sound;
   }
