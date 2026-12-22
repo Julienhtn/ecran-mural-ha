@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.12';
+const EM_VERSION = '0.9.13';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -513,6 +513,48 @@ class EcranMuralCard extends HTMLElement {
     if (this._hass && this._built) this._initAsync();
   }
 
+  /* DIAGNOSTIC TEMPORAIRE (à retirer) : sur la tablette seulement, chaque série de touchers est notée
+     dans le journal de Home Assistant (« Diag tablette ») : type d'événement, élément touché, position. */
+  _diagInit() {
+    if (window.__emDiag) return;
+    window.__emDiag = true;
+    const buf = [];
+    let t0 = 0, timer = null, ctxSent = false;
+    const desc = (el) => {
+      if (!el || !el.tagName) return String(el && el.nodeName);
+      const cls = typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
+      const a = el.closest && el.closest('[data-act]');
+      return el.tagName.toLowerCase() + cls + (a ? '>' + a.dataset.act : '');
+    };
+    const flush = () => {
+      const h = this._hass;
+      if (!buf.length || !h) return;
+      let msg = buf.join(' | ');
+      buf.length = 0;
+      if (!ctxSent && this.$ && this.$.time) {
+        ctxSent = true;
+        const sec = this.shadowRoot.querySelector('section.clock');
+        const r = sec ? sec.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 };
+        const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+        const top = this.shadowRoot.elementFromPoint ? this.shadowRoot.elementFromPoint(cx, cy) : null;
+        msg = `CTX v${EM_VERSION} ${innerWidth}x${innerHeight} dpr=${devicePixelRatio} mobile=${this._isMobile()} lite=${this._lite} carte=${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)} centre=${desc(top)} || ` + msg;
+      }
+      h.callService('logbook', 'log', { name: 'Diag tablette', message: msg.slice(0, 1000), domain: 'ecran_mural' }).catch(() => {});
+    };
+    const rec = (e) => {
+      if (!this._isTablet()) return;
+      const now = Date.now();
+      if (!buf.length) t0 = now;
+      const p = e.touches || e.changedTouches;
+      const x = e.clientX != null ? e.clientX : (p && p[0] ? p[0].clientX : 0), y = e.clientY != null ? e.clientY : (p && p[0] ? p[0].clientY : 0);
+      const tgt = e.composedPath ? e.composedPath()[0] : e.target;
+      if (buf.length < 30) buf.push(`${e.type}${e.pointerType ? '/' + e.pointerType : ''} ${desc(tgt)} ${Math.round(x)},${Math.round(y)} +${now - t0}${e.defaultPrevented ? ' PREVENTED' : ''}`);
+      clearTimeout(timer);
+      timer = setTimeout(flush, 1500);
+    };
+    ['pointerdown', 'pointerup', 'pointercancel', 'click', 'touchstart', 'touchend', 'touchcancel', 'contextmenu'].forEach((t) => window.addEventListener(t, rec, { capture: true, passive: true }));
+  }
+
   _heartbeat() {
     const ent = this._config && (this._config.heartbeat_entity || 'input_datetime.tablette_heartbeat');
     const h = this._hass;
@@ -925,6 +967,7 @@ ${annHTML}
     this._setOdo = new EmOdo(this.$.setp);
 
     if (!this._bound) {
+      this._diagInit();
       // Réaction immédiate au toucher : l'action part au relâchement du doigt (pointerup) au lieu
       // d'attendre l'événement « click », que le navigateur de la tablette retarde (~300-500 ms).
       this.shadowRoot.addEventListener('pointerdown', (e) => {
