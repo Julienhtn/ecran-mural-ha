@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.14';
+const EM_VERSION = '0.9.15';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -502,8 +502,9 @@ class EcranMuralCard extends HTMLElement {
     this._camTimer = setInterval(() => this._refreshCams(), 10000);
     // Battement de cœur de la tablette : si la page se fige, Home Assistant redémarre le navigateur.
     clearInterval(this._hbTimer);
-    this._hbTimer = setInterval(() => this._heartbeat(), 60000);
+    this._hbTimer = setInterval(() => { this._unblockSidebar(); this._heartbeat(); }, 60000);
     setTimeout(() => this._heartbeat(), 5000);
+    [500, 2000, 6000].forEach((ms) => setTimeout(() => this._unblockSidebar(), ms));
     // Écran éteint (Fully) ou onglet caché : plus aucun rafraîchissement, pour économiser la batterie.
     this._onVis = () => { if (!document.hidden) { this._tickClock(); this._refreshCams(); } };
     document.addEventListener('visibilitychange', this._onVis);
@@ -511,6 +512,25 @@ class EcranMuralCard extends HTMLElement {
     window.addEventListener('pointerdown', this._onDown, true);
     if (this._ro && this._viewport) this._ro.observe(this._viewport);
     if (this._hass && this._built) this._initAsync();
+  }
+
+  /* Sur la tablette, Home Assistant masque la barre latérale (ha-sidebar en display:none) mais laisse son cadre
+     (.sidebar-shell, 256 px de large) par-dessus la gauche de l'écran : invisible, il captait les touchers
+     (la carte horloge ne réagissait que sur sa droite). Dans ce cas seulement, on laisse passer les touchers
+     à travers ce cadre vide ; une barre latérale visible n'est pas touchée. */
+  _unblockSidebar() {
+    try {
+      const ha = document.querySelector('home-assistant');
+      const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector('home-assistant-main');
+      const root = main && main.shadowRoot;
+      const drawer = root && root.querySelector('ha-drawer');
+      const side = root && root.querySelector('ha-sidebar');
+      const shell = drawer && drawer.shadowRoot && drawer.shadowRoot.querySelector('.sidebar-shell');
+      if (!shell || !side) return;
+      const hidden = getComputedStyle(side).display === 'none';
+      const want = hidden ? 'none' : '';
+      if (shell.style.pointerEvents !== want) shell.style.pointerEvents = want;
+    } catch (e) { /* structure de Home Assistant différente : on ne fait rien */ }
   }
 
   /* DIAGNOSTIC TEMPORAIRE (à retirer) : sur la tablette seulement, chaque série de touchers est notée
@@ -553,7 +573,9 @@ class EcranMuralCard extends HTMLElement {
       const side = deep(document, 'ha-sidebar')[0];
       const styles = [...document.querySelectorAll('style')].map((s) => s.textContent).filter((t) => /sidebar|drawer|header|toolbar/i.test(t)).map((t) => t.replace(/\s+/g, ' ').slice(0, 160));
       const scripts = [...document.querySelectorAll('script')].map((s) => s.src || ('inline:' + s.textContent.replace(/\s+/g, ' ').slice(0, 80))).filter((s) => !/frontend_(latest|es5)|community\//.test(s));
-      return `url=${location.pathname}${location.search} ua=${navigator.userAgent.replace(/.*Android/, 'Android').slice(0, 60)} drawer=${drawer ? (drawer.getAttribute('type') || 'docked') + (drawer.hasAttribute('open') ? ' open' : '') : 'absent'} || shell=${st(shell)} || sidebar=${st(side)} || styles=${styles.join(' ## ') || 'aucun'} || scripts=${scripts.join(' ## ') || 'aucun'} || ls=${(() => { try { return localStorage.getItem('dockedSidebar'); } catch (e) { return '?'; } })()}`;
+      const deepAt = (x, y) => { let el = document.elementFromPoint(x, y); while (el && el.shadowRoot) { const inner = el.shadowRoot.elementFromPoint(x, y); if (!inner || inner === el) break; el = inner; } return el; };
+      const hit = [[60, 150], [150, 170], [240, 200]].map(([x, y]) => { const e = deepAt(x, y); return `${x},${y}=${e ? e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : '') : '?'}`; }).join(' ');
+      return `v${EM_VERSION} touche: ${hit} || url=${location.pathname}${location.search} ua=${navigator.userAgent.replace(/.*Android/, 'Android').slice(0, 60)} drawer=${drawer ? (drawer.getAttribute('type') || 'docked') + (drawer.hasAttribute('open') ? ' open' : '') : 'absent'} || shell=${st(shell)} || sidebar=${st(side)} || styles=${styles.join(' ## ') || 'aucun'} || scripts=${scripts.join(' ## ') || 'aucun'} || ls=${(() => { try { return localStorage.getItem('dockedSidebar'); } catch (e) { return '?'; } })()}`;
     };
     const rec = (e) => {
       if (!this._isTablet()) return;
