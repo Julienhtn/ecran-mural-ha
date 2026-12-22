@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.13';
+const EM_VERSION = '0.9.14';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -541,6 +541,19 @@ class EcranMuralCard extends HTMLElement {
         msg = `CTX v${EM_VERSION} ${innerWidth}x${innerHeight} dpr=${devicePixelRatio} mobile=${this._isMobile()} lite=${this._lite} carte=${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)} centre=${desc(top)} || ` + msg;
       }
       h.callService('logbook', 'log', { name: 'Diag tablette', message: msg.slice(0, 1000), domain: 'ecran_mural' }).catch(() => {});
+      if (!frameSent) { frameSent = true; h.callService('logbook', 'log', { name: 'Diag tablette cadre', message: frameInfo().slice(0, 1500), domain: 'ecran_mural' }).catch(() => {}); }
+    };
+    // Cadre de Home Assistant tel que la tablette le voit : barre latérale, styles ou scripts injectés.
+    let frameSent = false;
+    const deep = (root, sel, acc = []) => { root.querySelectorAll(sel).forEach((e) => acc.push(e)); root.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) deep(e.shadowRoot, sel, acc); }); return acc; };
+    const frameInfo = () => {
+      const st = (el) => { if (!el) return 'absent'; const c = getComputedStyle(el), r = el.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)} disp=${c.display} vis=${c.visibility} op=${c.opacity} pe=${c.pointerEvents} tr=${c.transform} z=${c.zIndex}`; };
+      const drawer = deep(document, 'ha-drawer')[0];
+      const shell = deep(document, '.sidebar-shell')[0];
+      const side = deep(document, 'ha-sidebar')[0];
+      const styles = [...document.querySelectorAll('style')].map((s) => s.textContent).filter((t) => /sidebar|drawer|header|toolbar/i.test(t)).map((t) => t.replace(/\s+/g, ' ').slice(0, 160));
+      const scripts = [...document.querySelectorAll('script')].map((s) => s.src || ('inline:' + s.textContent.replace(/\s+/g, ' ').slice(0, 80))).filter((s) => !/frontend_(latest|es5)|community\//.test(s));
+      return `url=${location.pathname}${location.search} ua=${navigator.userAgent.replace(/.*Android/, 'Android').slice(0, 60)} drawer=${drawer ? (drawer.getAttribute('type') || 'docked') + (drawer.hasAttribute('open') ? ' open' : '') : 'absent'} || shell=${st(shell)} || sidebar=${st(side)} || styles=${styles.join(' ## ') || 'aucun'} || scripts=${scripts.join(' ## ') || 'aucun'} || ls=${(() => { try { return localStorage.getItem('dockedSidebar'); } catch (e) { return '?'; } })()}`;
     };
     const rec = (e) => {
       if (!this._isTablet()) return;
@@ -554,6 +567,13 @@ class EcranMuralCard extends HTMLElement {
       timer = setTimeout(flush, 1500);
     };
     ['pointerdown', 'pointerup', 'pointercancel', 'click', 'touchstart', 'touchend', 'touchcancel', 'contextmenu'].forEach((t) => window.addEventListener(t, rec, { capture: true, passive: true }));
+    // Le cadre est aussi envoyé seul 15 s après le chargement, sans attendre un toucher.
+    setTimeout(() => {
+      const h = this._hass;
+      if (frameSent || !h || !this._isTablet()) return;
+      frameSent = true;
+      h.callService('logbook', 'log', { name: 'Diag tablette cadre', message: frameInfo().slice(0, 1500), domain: 'ecran_mural' }).catch(() => {});
+    }, 15000);
   }
 
   _heartbeat() {
