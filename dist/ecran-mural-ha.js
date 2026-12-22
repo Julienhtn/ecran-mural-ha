@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.16';
+const EM_VERSION = '0.9.17';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -533,71 +533,6 @@ class EcranMuralCard extends HTMLElement {
     } catch (e) { /* structure de Home Assistant différente : on ne fait rien */ }
   }
 
-  /* DIAGNOSTIC TEMPORAIRE (à retirer) : sur la tablette seulement, chaque série de touchers est notée
-     dans le journal de Home Assistant (« Diag tablette ») : type d'événement, élément touché, position.
-     Le message commence par « CTX » (taille de l'écran, position de la carte horloge) au premier envoi. */
-  _diagInit() {
-    if (window.__emDiag) return;
-    window.__emDiag = true;
-    const buf = [];
-    let t0 = 0, timer = null, ctxSent = false;
-    const desc = (el) => {
-      if (!el || !el.tagName) return String(el && el.nodeName);
-      const cls = typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
-      const a = el.closest && el.closest('[data-act]');
-      return el.tagName.toLowerCase() + cls + (a ? '>' + a.dataset.act : '');
-    };
-    const flush = () => {
-      const h = this._hass;
-      if (!buf.length || !h) return;
-      let msg = buf.join(' | ');
-      buf.length = 0;
-      if (!ctxSent && this.$ && this.$.time) {
-        ctxSent = true;
-        const sec = this.shadowRoot.querySelector('section.clock');
-        const r = sec ? sec.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 };
-        const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
-        const top = this.shadowRoot.elementFromPoint ? this.shadowRoot.elementFromPoint(cx, cy) : null;
-        msg = `CTX v${EM_VERSION} ${innerWidth}x${innerHeight} dpr=${devicePixelRatio} mobile=${this._isMobile()} lite=${this._lite} carte=${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)} centre=${desc(top)} || ` + msg;
-      }
-      h.callService('logbook', 'log', { name: 'Diag tablette', message: msg.slice(0, 1000), domain: 'ecran_mural' }).catch(() => {});
-      if (!frameSent) { frameSent = true; h.callService('logbook', 'log', { name: 'Diag tablette cadre', message: frameInfo().slice(0, 1500), domain: 'ecran_mural' }).catch(() => {}); }
-    };
-    // Cadre de Home Assistant tel que la tablette le voit : barre latérale, styles ou scripts injectés.
-    let frameSent = false;
-    const deep = (root, sel, acc = []) => { root.querySelectorAll(sel).forEach((e) => acc.push(e)); root.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) deep(e.shadowRoot, sel, acc); }); return acc; };
-    const frameInfo = () => {
-      const st = (el) => { if (!el) return 'absent'; const c = getComputedStyle(el), r = el.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)} disp=${c.display} vis=${c.visibility} op=${c.opacity} pe=${c.pointerEvents} tr=${c.transform} z=${c.zIndex}`; };
-      const drawer = deep(document, 'ha-drawer')[0];
-      const shell = deep(document, '.sidebar-shell')[0];
-      const side = deep(document, 'ha-sidebar')[0];
-      const styles = [...document.querySelectorAll('style')].map((s) => s.textContent).filter((t) => /sidebar|drawer|header|toolbar/i.test(t)).map((t) => t.replace(/\s+/g, ' ').slice(0, 160));
-      const scripts = [...document.querySelectorAll('script')].map((s) => s.src || ('inline:' + s.textContent.replace(/\s+/g, ' ').slice(0, 80))).filter((s) => !/frontend_(latest|es5)|community\//.test(s));
-      const deepAt = (x, y) => { let el = document.elementFromPoint(x, y); while (el && el.shadowRoot) { const inner = el.shadowRoot.elementFromPoint(x, y); if (!inner || inner === el) break; el = inner; } return el; };
-      const hit = [[60, 150], [150, 170], [240, 200]].map(([x, y]) => { const e = deepAt(x, y); return `${x},${y}=${e ? e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : '') : '?'}`; }).join(' ');
-      return `v${EM_VERSION} touche: ${hit} || url=${location.pathname}${location.search} ua=${navigator.userAgent.replace(/.*Android/, 'Android').slice(0, 60)} drawer=${drawer ? (drawer.getAttribute('type') || 'docked') + (drawer.hasAttribute('open') ? ' open' : '') : 'absent'} || shell=${st(shell)} || sidebar=${st(side)} || styles=${styles.join(' ## ') || 'aucun'} || scripts=${scripts.join(' ## ') || 'aucun'} || ls=${(() => { try { return localStorage.getItem('dockedSidebar'); } catch (e) { return '?'; } })()}`;
-    };
-    const rec = (e) => {
-      if (!this._isTablet()) return;
-      const now = Date.now();
-      if (!buf.length) t0 = now;
-      const p = e.touches || e.changedTouches;
-      const x = e.clientX != null ? e.clientX : (p && p[0] ? p[0].clientX : 0), y = e.clientY != null ? e.clientY : (p && p[0] ? p[0].clientY : 0);
-      const tgt = e.composedPath ? e.composedPath()[0] : e.target;
-      if (buf.length < 30) buf.push(`${e.type}${e.pointerType ? '/' + e.pointerType : ''} ${desc(tgt)} ${Math.round(x)},${Math.round(y)} +${now - t0}${e.defaultPrevented ? ' PREVENTED' : ''}`);
-      clearTimeout(timer);
-      timer = setTimeout(flush, 1500);
-    };
-    ['pointerdown', 'pointerup', 'pointercancel', 'click', 'touchstart', 'touchend', 'touchcancel', 'contextmenu'].forEach((t) => window.addEventListener(t, rec, { capture: true, passive: true }));
-    // Le cadre est aussi envoyé seul 15 s après le chargement, sans attendre un toucher.
-    setTimeout(() => {
-      const h = this._hass;
-      if (frameSent || !h || !this._isTablet()) return;
-      frameSent = true;
-      h.callService('logbook', 'log', { name: 'Diag tablette cadre', message: frameInfo().slice(0, 1500), domain: 'ecran_mural' }).catch(() => {});
-    }, 15000);
-  }
-
   _heartbeat() {
     const ent = this._config && (this._config.heartbeat_entity || 'input_datetime.tablette_heartbeat');
     const h = this._hass;
@@ -1010,7 +945,6 @@ ${annHTML}
     this._setOdo = new EmOdo(this.$.setp);
 
     if (!this._bound) {
-      this._diagInit();
       // Réaction immédiate au toucher : l'action part au relâchement du doigt (pointerup) au lieu
       // d'attendre l'événement « click », que le navigateur de la tablette retarde (~300-500 ms).
       this.shadowRoot.addEventListener('pointerdown', (e) => {
