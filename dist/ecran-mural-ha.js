@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.10';
+const EM_VERSION = '0.9.11';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -661,7 +661,7 @@ class EcranMuralCard extends HTMLElement {
             ${c.call ? `<button class="sq sq-green press" data-act="call" aria-label="Appel visio">${emIcon('video', 20)}</button>` : ''}
           </div>
         </div>
-        <p class="time time-btn" data-ref="time" data-act="day" role="button" aria-label="Ma journée" aria-live="off"></p>
+        <button type="button" class="time time-btn" data-ref="time" data-act="day" aria-label="Ma journée"></button>
         <div class="outdoor">${emIcon('thermo', 17, '#F2B544')}<span class="outdoor-t" data-ref="outT">–</span><span class="muted small" data-ref="outF">Extérieur</span><button class="sq sq-set press" data-act="settings" aria-label="Réglages">${emIcon('gear', 18, 'currentColor', 1.8)}</button></div>
       </section>
 
@@ -1039,7 +1039,11 @@ ${annHTML}
         this._unsubs.push(un);
       } catch (e) { this._forecast = []; this._renderWeather(); }
     }
-    if (c.doorbell_camera) {
+    // Home Assistant n'autorise l'abonnement aux événements (netatmo_event, ecran_mural_*) qu'aux administrateurs.
+    // Les autres comptes (la tablette) reçoivent la sonnette, les visages et le décroché par input_text.ecran_mural_signal
+    // (voir _checkSignal) : on ne tente pas l'abonnement, qui serait refusé et remplirait le journal d'erreurs.
+    const admin = !!(this._hass.user && this._hass.user.is_admin);
+    if (c.doorbell_camera && admin) {
       try {
         const un = await conn.subscribeEvents((ev) => {
           const d = (ev.data && ev.data.data) || {};
@@ -1053,7 +1057,7 @@ ${annHTML}
         this._unsubs.push(un3);
       } catch (e) { /* netatmo absent */ }
     }
-    try {
+    if (admin) try {
       const un = await conn.subscribeEvents(() => { this._ringing = false; clearTimeout(this._ringTimer); if (this.$ && this.$.callText && !this.$.callOv.hidden) this.$.callText.textContent = 'En ligne'; }, 'ecran_mural_decroche');
       this._unsubs.push(un);
     } catch (e) { /* noop */ }
@@ -1401,7 +1405,7 @@ ${annHTML}
     let date = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
     date = date.charAt(0).toUpperCase() + date.slice(1);
     this._timeOdo.set(t);
-    this.$.time.setAttribute('aria-label', t);
+    this.$.time.setAttribute('aria-label', `${t} · Ma journée`);
     this.$.date.textContent = date;
     this.$.idleTime.textContent = t;
     const out = this.$.outT.textContent;
@@ -3285,7 +3289,8 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .mobile .ann-text{font-size:18px}
 .counting [data-ref="alarmAction"]{font-size:44px;font-weight:300;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
 /* ---------- Ma journée ---------- */
-.time-btn{cursor:pointer}
+/* L'horloge est un vrai bouton : sur la tablette Android, un simple texte cliquable ne recevait pas le toucher. */
+.time-btn{cursor:pointer;background:none;border:0;padding:0;margin-left:0;margin-right:0;text-align:left;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .daybox{width:1152px;height:720px;padding:40px 44px 32px;display:grid;grid-template-columns:1fr 400px;grid-template-rows:1fr auto;gap:24px 36px}
 .day-left{display:flex;flex-direction:column;min-height:0}
 .day-hello{font-size:46px;font-weight:300;letter-spacing:-0.025em;margin:6px 0 22px;line-height:1.05}
