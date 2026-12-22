@@ -4,7 +4,7 @@
  * météo, EDF Tempo, consommations, appel visio, écran de veille.
  * Licence MIT.
  */
-const EM_VERSION = '0.9.11';
+const EM_VERSION = '0.9.12';
 
 const EM_STRIP = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const EM_W = 1280;
@@ -652,7 +652,7 @@ class EcranMuralCard extends HTMLElement {
 
   <div class="grid">
     <div class="col">
-      <section class="card clock">
+      <section class="card clock" data-act="day">
         <div class="clock-head">
           <p class="muted" data-ref="date"></p>
           <div class="clock-btns">
@@ -3066,7 +3066,7 @@ h3{font-size:13px;font-weight:500;color:#A3A6AD}
 .press{transition:transform .5s cubic-bezier(.34,1.56,.64,1),background .4s ease,border-color .4s ease,box-shadow .5s ease,color .3s ease}
 .press:active{transform:scale(.95);transition-duration:.08s}
 
-.clock{padding:16px 16px 16px 24px;gap:2px}
+.clock{padding:16px 16px 16px 24px;gap:2px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .clock-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .clock-head p{font-size:14px}
 .clock-btns{display:flex;gap:8px}
