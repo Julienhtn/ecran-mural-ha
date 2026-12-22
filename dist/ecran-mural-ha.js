@@ -514,7 +514,8 @@ class EcranMuralCard extends HTMLElement {
   }
 
   /* DIAGNOSTIC TEMPORAIRE (à retirer) : sur la tablette seulement, chaque série de touchers est notée
-     dans le journal de Home Assistant (« Diag tablette ») : type d'événement, élément touché, position. */
+     dans le journal de Home Assistant (« Diag tablette ») : type d'événement, élément touché, position.
+     Le message commence par « CTX » (taille de l'écran, position de la carte horloge) au premier envoi. */
   _diagInit() {
     if (window.__emDiag) return;
     window.__emDiag = true;
