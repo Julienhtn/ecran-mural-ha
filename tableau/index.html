@@ -238,7 +238,7 @@ function scanHtml(sv) {
   const known = {};
   sv.forEach((s) => { const h = host(s.url || '').split(':')[0] || s.ip; if (h) known[h] = s.nom; });
   sv.filter((s) => s.match && !s.ip).forEach((s) => { const a = reseau.appareils.find((x) => Object.entries(s.match).every(([k, re]) => new RegExp(re, 'i').test(x[k] || ''))); if (a && !known[a.ip]) known[a.ip] = s.nom; });
-  known['192.168.86.1'] = 'Google Wifi (routeur)';
+  known['192.168.86.1'] = 'Bbox (routeur)';
   const rows = reseau.appareils.map((a) => `<tr><td><code>${esc(a.ip)}</code></td><td class="${known[a.ip] ? 'k' : ''}">${esc(known[a.ip] || a.nom || '—')}</td><td>${esc(a.fabricant || 'inconnu')}</td><td><code>${esc(a.mac || '')}</code></td></tr>`).join('');
   const quand = reseau.t ? new Date(reseau.t * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   return `<div class="scan"><div class="lbl" style="margin-bottom:8px">Appareils détectés sur le réseau · ${reseau.appareils.length} · balayage de ${quand}</div><div class="scan-wrap"><table><thead><tr><th>Adresse</th><th>Appareil</th><th>Fabricant</th><th>Adresse MAC</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
@@ -285,14 +285,13 @@ function drawNet() {
   const ipOf2 = (s) => ipOf(s) || s.ip || ((found(s) || {}).ip) || '';
   const okOf = (s) => { if (s.url && !s.externe) return s.ok; const f = found(s); return f === null ? null : !!f; };
   const sub2 = (sid, txt) => { const ip = ipOf2(S(sid)); return ip ? ip + ' · ' + txt : txt; };
-  // Colonne centrale : internet → box → Google Wifi → switch (axe x = 650)
+  // Colonne centrale : internet → box (routeur et Wi-Fi) → switch (axe x = 650)
   node('inet', 570, 24, 160, 54, 'Internet', 'WAN', 'monde');
-  node('box', 550, 122, 200, 58, 'Box opérateur', 'IP publique · NAT', 'box');
   node('nabu', 250, 122, 240, 58, 'Nabu Casa', 'Accès à distance à HA', 'monde');
-  node('gw', 520, 236, 260, 64, 'Google Wifi', '192.168.86.1 · routeur · + point .57', 'lien', { accent: '#9CC2FF' });
-  node('sw', 550, 346, 200, 56, 'Switch 1 Gb', `${groupes.length + 2} ports utilisés`, 'switch', { accent: '#C9CBD0' });
+  node('gw', 520, 236, 260, 64, 'Bbox', '192.168.86.1 · routeur Wi-Fi', 'box', { accent: '#9CC2FF' });
+  node('sw', 550, 346, 200, 56, 'Switch 1 Gb', `${groupes.length + 3} ports utilisés`, 'switch', { accent: '#C9CBD0' });
   // Filaire : les serveurs Proxmox empilés à gauche (un cadre chacun, ses machines dessous, 3 par rangée),
-  // l'Apple TV et le pont Hue à droite. Mêmes groupes que la page d'accueil (repartir).
+  // le Google Wifi du salon (point d'accès, Apple TV derrière) et le pont Hue à droite. Mêmes groupes que la page d'accueil (repartir).
   const GX = 56, PAR = 3, cadres = [], liens = [];
   let zy = 474;
   groupes.forEach((g, gi) => {
@@ -325,22 +324,22 @@ function drawNet() {
     cadres.push({ hid, zy, zh, rangs, nb: vms.length });
     zy += zh + 44;
   });
-  node('appletv', 640, 490, 170, 62, 'Apple TV', sub2('appletv', 'Salon'), 'tv', { ok: okOf(S('appletv')) });
-  node('hue', 824, 490, 170, 62, 'Pont Hue', sub2('hue', 'Passerelle'), 'lien', { ok: okOf(S('hue')) });
+  node('googlewifi', 640, 490, 170, 62, 'Google Wifi', ipOf2(S('googlewifi')) || 'Point d’accès', 'lien', { ok: okOf(S('googlewifi')) });
+  node('appletv', 640, 640, 170, 62, 'Apple TV', ipOf2(S('appletv')) || 'Salon', 'tv', { ok: okOf(S('appletv')) });
+  node('hue', 824, 490, 170, 62, 'Pont Hue', ipOf2(S('hue')) || 'Passerelle', 'lien', { ok: okOf(S('hue')) });
   node('lampes', 824, 640, 170, 62, 'Lampes Hue', 'et détecteur', 'bulb', { ok: null });
   // Wi-Fi : pile à droite
-  const wifi = [['tablette', 'Tablette entrée', 'Fully Kiosk', 'tablette'], ['sonnette', 'Sonnette Netatmo', 'Entrée · cloud', 'sonnette'], ['camjardin', 'Caméra jardin', 'Netatmo · cloud', 'camera'], ['garage', 'Shelly 1 Gen4', 'Garage', 'garage'], ['avosdim', 'Box Avosdim', 'Volets roulants', 'volet'], ['chromecast', 'Google Chromecast', 'Chaîne hi-fi', 'hifi'], ['homemini', 'Google Home Mini', 'Enceinte', 'mini']];
+  const wifi = [['tablette', 'Tablette entrée', 'Fully Kiosk', 'tablette'], ['sonnette', 'Sonnette Netatmo', 'Entrée · cloud', 'sonnette'], ['camentree', 'Caméra entrée', 'Reolink', 'camera'], ['camjardin', 'Caméra jardin', 'Netatmo · cloud', 'camera'], ['garage', 'Shelly 1 Gen4', 'Garage', 'garage'], ['avosdim', 'Box Avosdim', 'Volets', 'volet'], ['chromecast', 'Google Chromecast', 'Chaîne hi-fi', 'hifi'], ['homemini', 'Google Home Mini', 'Enceinte', 'mini']];
   wifi.forEach(([sid, nom, sub, ic], i) => { const s = S(sid); node(sid, 1030, 330 + i * 74, 260, 58, nom, sub2(sid, sub), ic, { ok: okOf(s) }); });
 
   // Liaisons : colonne centrale
-  const [ix, iy] = C('inet', 'b'), [bx, by] = C('box', 't'); path([[ix, iy], [bx, by]], 'fibre', 'Fibre', ix + 10, (iy + by) / 2 + 4);
-  const [b2x, b2y] = C('box', 'b'), [gx, gy] = C('gw', 't'); path([[b2x, b2y], [gx, gy]], 'eth', 'Ethernet', b2x + 10, (b2y + gy) / 2 + 4);
+  const [ix, iy] = C('inet', 'b'), [gx, gy] = C('gw', 't'); path([[ix, iy], [gx, gy]], 'fibre', 'Fibre', ix + 10, (iy + gy) / 2 + 4);
   const [g2x, g2y] = C('gw', 'b'), [sx, sy] = C('sw', 't'); path([[g2x, g2y], [sx, sy]], 'eth', '1 Gb', g2x + 10, (g2y + sy) / 2 + 4);
   const [ilx, ily] = C('inet', 'l'), [nrx, nry] = C('nabu', 'r'); path([[ilx, ily], [nrx + 30, ily], [nrx + 30, nry], [nrx, nry]], 'cloud', '', 0, 0);
   // Switch : un tronc, une barre horizontale, une descente droite par appareil. Le premier serveur est sous la barre ;
-  // les suivants sont rejoints par une descente entre son cadre et l'Apple TV (x = 620), puis par leur côté droit.
+  // les suivants sont rejoints par une descente entre son cadre et le Google Wifi (x = 620), puis par leur côté droit.
   const [swx, swy] = C('sw', 'b'), BUS = 448, XH = 620;
-  const drops = (cadres.length ? ['h0'] : []).concat(['appletv', 'hue']).map((id) => C(id, 't'));
+  const drops = (cadres.length ? ['h0'] : []).concat(['googlewifi', 'hue']).map((id) => C(id, 't'));
   const xs = drops.map((p) => p[0]).concat(cadres.length > 1 ? [XH] : [], [swx]);
   path([[swx, swy], [swx, BUS]], 'eth', '', 0, 0);
   path([[Math.min(...xs), BUS], [Math.max(...xs), BUS]], 'eth', '', 0, 0);
@@ -375,6 +374,7 @@ function drawNet() {
     if (B.y > A.y + A.h) { const [ax, ay] = C(a, 'b'), [bx2, by2] = C(b, 't'); path(ax === bx2 ? [[ax, ay], [bx2, by2]] : [[ax, ay], [ax, (ay + by2) / 2], [bx2, (ay + by2) / 2], [bx2, by2]], 'tailnet', '', 0, 0); }
     else { const [ax, ay] = C(a, 'r'), [bx2] = C(b, 'l'); path([[ax, ay], [bx2, ay]], 'tailnet', '', 0, 0); }
   });
+  const [wbx, wby] = C('googlewifi', 'b'), [atx, aty] = C('appletv', 't'); path([[wbx, wby], [atx, aty]], 'eth', 'Ethernet', wbx + 10, (wby + aty) / 2 + 4);
   const [hbx, hby] = C('hue', 'b'), [lpx, lpy] = C('lampes', 't'); path([[hbx, hby], [lpx, lpy]], 'zigbee', 'Zigbee', hbx + 10, (hby + lpy) / 2 + 4);
   // Wi-Fi : barre verticale, une branche horizontale par appareil
   const [grx, gry] = C('gw', 'r'), WB = 1006;
@@ -383,14 +383,14 @@ function drawNet() {
   wl.forEach(([x, y]) => path([[WB, y], [x, y]], 'wifi', '', 0, 0));
   lab('Wi-Fi', 'wifi', 800, gry - 8);
   // Hauteur du schéma : celle d'origine, ou plus si les cadres des serveurs descendent plus bas.
-  const lanBas = Math.max(924, cadres.length ? zy - 44 + 50 : 0), H = lanBas + 16;
+  const lanBas = Math.max(980, cadres.length ? zy - 44 + 50 : 0), H = lanBas + 16;
   const zones = `<rect x="24" y="200" width="1280" height="${lanBas - 200}" rx="22" fill="rgba(61,214,140,0.025)" stroke="rgba(61,214,140,0.35)" stroke-dasharray="6 6"/>
     <text x="44" y="226" font-size="12" font-weight="700" fill="#7BE2AE" letter-spacing="1.5">LAN 192.168.86.0/24</text>
     <text x="44" y="244" font-size="11" fill="#7F8592">Pas de VLAN · réseau unique</text>
     ${cadres.map((k) => `<rect x="40" y="${k.zy}" width="560" height="${k.zh}" rx="18" fill="rgba(255,154,92,0.03)" stroke="rgba(255,154,92,0.45)"/>
     <text x="56" y="${k.zy + k.zh + 20}" font-size="11" fill="#B07A5C" letter-spacing="1.2">HÔTE PHYSIQUE</text>`).join('')}
-    <rect x="1018" y="316" width="284" height="530" rx="18" fill="rgba(127,176,255,0.025)" stroke="rgba(127,176,255,0.35)" stroke-dasharray="4 5"/>
-    <text x="1034" y="866" font-size="11" fill="#7F96BF" letter-spacing="1.2">WI-FI</text>`;
+    <rect x="1018" y="316" width="284" height="604" rx="18" fill="rgba(127,176,255,0.025)" stroke="rgba(127,176,255,0.35)" stroke-dasharray="4 5"/>
+    <text x="1034" y="940" font-size="11" fill="#7F96BF" letter-spacing="1.2">WI-FI</text>`;
   const ICO = (name, x, y, c) => `<g transform="translate(${x},${y})" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.lien}</g>`;
   let s = `<svg class="arch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Schéma d'architecture du réseau de la maison">`;
   // Zones
